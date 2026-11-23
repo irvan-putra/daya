@@ -176,7 +176,9 @@ The example recipes are published from `docs/`: `focus-timer.html`,
   restore semantics stay exactly the app's own. self_check rejects any
   output referencing localStorage, webxdc, MergeDoc or sendUpdate. No
   app uses this output yet; the controller contract is pending the
-  tindak owner's confirmation.
+  tindak owner's confirmation. Renamed from `tindak-view` on
+  2026-11-23: recipes saved with the old domain string no longer load;
+  re-save them as `tindak-view`.
 
 More domains are planned (CLI tools, automations, app screens). Each
 domain is a small pack: schema, templates, checks.
