@@ -220,6 +220,14 @@ and U+2028/U+2029 line-separator escapes do not apply because no recipe
 data reaches the script block. This is a tested scope statement, not an
 absolute guarantee.
 
+## Roadmap
+
+Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a source-available project, not a dependency). Nothing here is built yet. Any implementation is written from scratch: It's license bars including its code in a product, so only the ideas are reused.
+
+- **Page actions return to the agent.** A generated page could send a tap, form value or choice back to the chatbot as a structured message, so the page is a two-way surface and not a dead end.
+- **Patch page state instead of regenerating.** When the agent changes something, send a small recipe change that updates the running page and keeps its state, rather than generating the whole page again.
+- Both need a schema for actions and patches, deterministic validation like the existing recipes, and tests for markup and script injection before anything ships.
+
 ## Honest limits
 
 - daya removes the need to write code, not the need to describe the
