@@ -227,6 +227,7 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 - **Page actions return to the agent.** A generated page could send a tap, form value or choice back to the chatbot as a structured message, so the page is a two-way surface and not a dead end.
 - **Patch page state instead of regenerating.** When the agent changes something, send a small recipe change that updates the running page and keeps its state, rather than generating the whole page again.
 - Both need a schema for actions and patches, deterministic validation like the existing recipes, and tests for markup and script injection before anything ships.
+- **Image redaction as a recipe domain (idea).** A generated page that handles an image (upload, annotate, share) could offer masking as a first-class step: solid masks on a canvas, re-encoded to a fresh flattened PNG so no original bytes or metadata survive. The pattern is from Image Redactor, checked against its source on the [Image Redactor note](https://vanipy.com/kaji/image-redactor/). Nothing built.
 - **Decision model as a route (idea).** A Jev-style typed-decision model as another text-to-recipe route next to rules, grammar, the Bayes classifier and the in-page LLM: the schema is the set of recipe questions, the answer comes back typed with probabilities. Engines: the hosted TypeSafe Jev API, or local open weights in the Bespoke Nimble class. See [Jev and its alternatives](https://vanipy.com/kaji/jev-alternatives/). Nothing built.
 
 ## Honest limits
