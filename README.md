@@ -4,6 +4,8 @@ Deterministic code generator: a chatbot (or a person) writes a small
 structured recipe, daya validates it and compiles it into working code.
 Same recipe in, byte-identical code out.
 
+The roadmap is the [Roadmap](#roadmap): one line per item, each pointing at its issue.
+
 Live: <https://vanipy.com/daya/> (examples and the compose page at
 `/daya/compose.html`, served from `docs/`).
 
