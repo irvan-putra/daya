@@ -1,7 +1,7 @@
 name: patuh consistency gate
 
 # Family hygiene checks from irvan-putra/patuh for this web project:
-# README, LICENSE drift, commit author, naming. Runs on every push.
+# README, commit author, naming. Runs on every push.
 on:
   push:
     branches: [main]
