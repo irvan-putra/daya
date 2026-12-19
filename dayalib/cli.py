@@ -15,7 +15,7 @@ def _load_domain(recipe_path):
     data = load_recipe(recipe_path)
     name = data.get("domain")
     if not isinstance(name, str):
-        raise RecipeError('{}: missing "domain" field'.format(recipe_path))
+        raise RecipeError(f'{recipe_path}: missing "domain" field')
     domain = DOMAINS.get(name)
     if domain is None:
         raise RecipeError(
@@ -27,7 +27,7 @@ def _load_domain(recipe_path):
 
 
 def _report_recipe_error(recipe_path, exc):
-    print("error: {}".format(exc), file=sys.stderr)
+    print(f"error: {exc}", file=sys.stderr)
     return 2
 
 
@@ -39,19 +39,19 @@ def cmd_build(args):
     model, errors = domain.validate(data)
     if errors:
         for line in errors:
-            print("error: {}: {}".format(args.recipe, line), file=sys.stderr)
+            print(f"error: {args.recipe}: {line}", file=sys.stderr)
         return 2
     output = domain.generate(model)
     try:
         domain.self_check(output, model)
     except ValueError as exc:
-        print("internal error: {}".format(exc), file=sys.stderr)
+        print(f"internal error: {exc}", file=sys.stderr)
         return 1
     payload = output if isinstance(output, bytes) else output.encode("utf-8")
     with open(args.output, "wb") as fh:
         fh.write(payload)
     digest = hashlib.sha256(payload).hexdigest()
-    print("built {} ({} bytes, sha256 {})".format(args.output, len(payload), digest))
+    print(f"built {args.output} ({len(payload)} bytes, sha256 {digest})")
     return 0
 
 
@@ -63,7 +63,7 @@ def cmd_validate(args):
     _model, errors = domain.validate(data)
     if errors:
         for line in errors:
-            print("error: {}: {}".format(args.recipe, line), file=sys.stderr)
+            print(f"error: {args.recipe}: {line}", file=sys.stderr)
         return 2
     print("{}: valid {} recipe".format(args.recipe, data["domain"]))
     return 0
@@ -74,15 +74,15 @@ def cmd_describe(args):
     try:
         recipe, notes = describe(text)
     except DescribeError as exc:
-        print("error: {}".format(exc), file=sys.stderr)
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     for note in notes:
-        print("note: {}".format(note), file=sys.stderr)
+        print(f"note: {note}", file=sys.stderr)
     payload = json.dumps(recipe, indent=2, sort_keys=True) + "\n"
     if args.output:
         with open(args.output, "w", encoding="utf-8") as fh:
             fh.write(payload)
-        print("wrote {} (validate with: daya validate {})".format(args.output, args.output))
+        print(f"wrote {args.output} (validate with: daya validate {args.output})")
     else:
         sys.stdout.write(payload)
     return 0
@@ -90,7 +90,7 @@ def cmd_describe(args):
 
 def cmd_domains(args):
     for name in sorted(DOMAINS):
-        print("{}: {}".format(name, DOMAINS[name].DESCRIPTION))
+        print(f"{name}: {DOMAINS[name].DESCRIPTION}")
     return 0
 
 
@@ -119,7 +119,9 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version="daya " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    build = sub.add_parser("build", help="validate a recipe and write the generated code")
+    build = sub.add_parser(
+        "build", help="validate a recipe and write the generated code"
+    )
     build.add_argument("recipe", help="path to a recipe JSON file")
     build.add_argument("-o", "--output", required=True, help="file to write")
     build.set_defaults(func=cmd_build)

@@ -1,0 +1,35 @@
+name: Code checks
+
+# Lint, format and the test suite under coverage, in the order tools/check.sh runs them, so the
+# local command and this job cannot drift apart. Its own workflow rather than a step in the
+# release gate: a Python change should not wait behind a release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dayalib/**"
+      - "daya"
+      - "tests/**"
+      - "tools/**"
+      - "requirements-dev.txt"
+      - "ruff.toml"
+      - "pyrightconfig.json"
+      - "*.md"
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the dev tools
+        run: python3 -m pip install --quiet -r requirements-dev.txt
+      - name: Lint, format, tests under coverage
+        run: sh tools/check.sh

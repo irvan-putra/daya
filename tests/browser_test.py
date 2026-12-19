@@ -11,7 +11,6 @@ Requires a Chrome/Chromium binary. Exits 0 when every check passes.
 """
 
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +20,7 @@ sys.path.insert(0, ROOT)
 
 from browser_test_helpers import find_chrome  # noqa: E402
 
-from dayalib.domains import web
+from dayalib.domains import web  # noqa: E402
 
 FIXTURE = {
     "domain": "web",
@@ -287,8 +286,6 @@ DRIVER = r"""
 """
 
 
-
-
 def main():
     chrome = find_chrome()
     if not chrome:
@@ -297,12 +294,12 @@ def main():
 
     model, errors = web.validate(FIXTURE)
     if errors:
-        print("fixture recipe invalid: {}".format(errors), file=sys.stderr)
+        print(f"fixture recipe invalid: {errors}", file=sys.stderr)
         return 2
     page = web.generate(model)
     harness = page.replace(
-        "<body>", "<body>\n<script>\n{}\n</script>".format(SEEDER), 1
-    ).replace("</body>", "<script>\n{}\n</script>\n</body>".format(DRIVER))
+        "<body>", f"<body>\n<script>\n{SEEDER}\n</script>", 1
+    ).replace("</body>", f"<script>\n{DRIVER}\n</script>\n</body>")
 
     workdir = tempfile.mkdtemp()
     harness_path = os.path.join(workdir, "harness.html")
