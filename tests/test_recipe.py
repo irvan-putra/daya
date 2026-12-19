@@ -1,4 +1,3 @@
-import json
 import os
 import tempfile
 import unittest
@@ -81,7 +80,9 @@ class CheckerTests(unittest.TestCase):
 
     def test_unknown_keys_flagged(self):
         check = Checker()
-        check_no_unknown_keys(check, {"type": "text", "url": "https://x"}, {"type"}, "sections[0]")
+        check_no_unknown_keys(
+            check, {"type": "text", "url": "https://x"}, {"type"}, "sections[0]"
+        )
         self.assertEqual(check.errors, ["sections[0]: unknown field 'url'"])
 
 

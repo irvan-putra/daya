@@ -4,7 +4,6 @@ import zipfile
 
 from dayalib.domains import webxdc
 
-
 VALID = {
     "domain": "webxdc",
     "app": {
@@ -63,9 +62,7 @@ class BuildTests(unittest.TestCase):
             "sections": [{"type": "counter", "label": "x"}],
         }
         files = entries(build(recipe))
-        self.assertEqual(
-            files["manifest.toml"], 'version = "1.0.0"\nname = "Mini"\n'
-        )
+        self.assertEqual(files["manifest.toml"], 'version = "1.0.0"\nname = "Mini"\n')
 
     def test_zip_metadata_fixed(self):
         payload = build(VALID)
@@ -92,7 +89,7 @@ class ValidateTests(unittest.TestCase):
             errors = self.errors(recipe)
             self.assertTrue(
                 any(e.startswith("app.name:") for e in errors),
-                "name={!r} should fail".format(bad),
+                f"name={bad!r} should fail",
             )
 
     def test_version_rules(self):
@@ -104,18 +101,24 @@ class ValidateTests(unittest.TestCase):
             errors = self.errors(recipe)
             self.assertTrue(
                 any(e.startswith("app.version:") for e in errors),
-                "version={!r} should fail".format(bad),
+                f"version={bad!r} should fail",
             )
 
     def test_source_code_url_rules(self):
-        for bad in ("http://insecure.example", "ftp://x", "not a url", 'quo"te',
-                    "https://ok.example/bad path", "https://" + "x" * 220):
+        for bad in (
+            "http://insecure.example",
+            "ftp://x",
+            "not a url",
+            'quo"te',
+            "https://ok.example/bad path",
+            "https://" + "x" * 220,
+        ):
             recipe = dict(VALID)
             recipe["app"] = dict(VALID["app"], source_code_url=bad)
             errors = self.errors(recipe)
             self.assertTrue(
                 any(e.startswith("app.source_code_url:") for e in errors),
-                "url={!r} should fail".format(bad),
+                f"url={bad!r} should fail",
             )
 
     def test_unknown_app_field(self):

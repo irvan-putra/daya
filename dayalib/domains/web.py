@@ -39,7 +39,14 @@ MAX_SECTIONS = 24
 MAX_LIST_ITEMS = 50
 MAX_TODO_SEED_ITEMS = 50
 SECTION_TYPES = (
-    "text", "list", "counter", "quiz", "timer", "todo", "handwriting", "drawing",
+    "text",
+    "list",
+    "counter",
+    "quiz",
+    "timer",
+    "todo",
+    "handwriting",
+    "drawing",
 )
 
 # Handwriting and drawing sections inline pre-rendered strokes (a list of
@@ -84,7 +91,9 @@ def validate(recipe):
         model["title"] = title
 
     if "description" in recipe:
-        description = check_string(check, recipe.get("description"), "description", 1, 280)
+        description = check_string(
+            check, recipe.get("description"), "description", 1, 280
+        )
         if description is not None:
             model["description"] = description
 
@@ -116,7 +125,7 @@ def validate(recipe):
             if not isinstance(href, str) or not _BACK_HREF_RE.match(href):
                 check.fail(
                     "back.href",
-                    'must be a relative .html path (no scheme, host, port '
+                    "must be a relative .html path (no scheme, host, port "
                     'or parent traversal) or the literal "./"',
                 )
                 href_ok = False
@@ -130,11 +139,11 @@ def validate(recipe):
     elif not 1 <= len(sections) <= MAX_SECTIONS:
         check.fail(
             "sections",
-            "must have 1..{} items, got {}".format(MAX_SECTIONS, len(sections)),
+            f"must have 1..{MAX_SECTIONS} items, got {len(sections)}",
         )
     else:
         for i, section in enumerate(sections):
-            cleaned = _validate_section(check, section, "sections[{}]".format(i))
+            cleaned = _validate_section(check, section, f"sections[{i}]")
             if cleaned is not None:
                 model["sections"].append(cleaned)
 
@@ -143,7 +152,7 @@ def validate(recipe):
         if cleaned["type"] == "todo":
             if cleaned["storage_key"] in seen_keys:
                 check.fail(
-                    "sections[{}].storage_key".format(i),
+                    f"sections[{i}].storage_key",
                     "duplicates an earlier todo section",
                 )
             seen_keys.add(cleaned["storage_key"])
@@ -157,7 +166,9 @@ def _validate_section(check, section, path):
         return None
     stype = section.get("type")
     if stype not in SECTION_TYPES:
-        check.fail(path + ".type", "must be one of: {}".format(", ".join(SECTION_TYPES)))
+        check.fail(
+            path + ".type", "must be one of: {}".format(", ".join(SECTION_TYPES))
+        )
         return None
 
     if stype == "text":
@@ -175,16 +186,14 @@ def _validate_section(check, section, path):
             heading = check_string(check, heading, path + ".heading", 1, 80)
         items = section.get("items")
         if not isinstance(items, list) or not 1 <= len(items) <= MAX_LIST_ITEMS:
-            check.fail(
-                path + ".items", "must be a list of 1..{} items".format(MAX_LIST_ITEMS)
-            )
+            check.fail(path + ".items", f"must be a list of 1..{MAX_LIST_ITEMS} items")
             return None
         clean_items = []
         ok = True
         if section.get("heading") is not None and heading is None:
             ok = False
         for j, item in enumerate(items):
-            cleaned_item = check_string(check, item, "{}.items[{}]".format(path, j), 1, 200)
+            cleaned_item = check_string(check, item, f"{path}.items[{j}]", 1, 200)
             if cleaned_item is None:
                 ok = False
             else:
@@ -196,7 +205,9 @@ def _validate_section(check, section, path):
     if stype == "counter":
         check_no_unknown_keys(check, section, {"type", "label", "start"}, path)
         label = check_string(check, section.get("label"), path + ".label", 1, 80)
-        start = check_int(check, section.get("start", 0), path + ".start", -1000000, 1000000)
+        start = check_int(
+            check, section.get("start", 0), path + ".start", -1000000, 1000000
+        )
         if label is None or start is None:
             return None
         return {"type": "counter", "label": label, "start": start}
@@ -205,7 +216,9 @@ def _validate_section(check, section, path):
         check_no_unknown_keys(
             check, section, {"type", "question", "choices", "answer"}, path
         )
-        question = check_string(check, section.get("question"), path + ".question", 1, 280)
+        question = check_string(
+            check, section.get("question"), path + ".question", 1, 280
+        )
         choices = section.get("choices")
         clean_choices = []
         choices_ok = True
@@ -214,7 +227,7 @@ def _validate_section(check, section, path):
             choices_ok = False
         else:
             for j, choice in enumerate(choices):
-                c = check_string(check, choice, "{}.choices[{}]".format(path, j), 1, 120)
+                c = check_string(check, choice, f"{path}.choices[{j}]", 1, 120)
                 if c is None:
                     choices_ok = False
                 else:
@@ -224,7 +237,11 @@ def _validate_section(check, section, path):
             answer = None
         elif choices_ok:
             answer = check_int(
-                check, section.get("answer"), path + ".answer", 0, len(clean_choices) - 1
+                check,
+                section.get("answer"),
+                path + ".answer",
+                0,
+                len(clean_choices) - 1,
             )
         else:
             answer = None
@@ -269,14 +286,12 @@ def _validate_section(check, section, path):
         if not isinstance(items, list) or len(items) > MAX_TODO_SEED_ITEMS:
             check.fail(
                 path + ".items",
-                "must be a list of 0..{} starter items".format(MAX_TODO_SEED_ITEMS),
+                f"must be a list of 0..{MAX_TODO_SEED_ITEMS} starter items",
             )
             ok = False
         else:
             for j, item in enumerate(items):
-                cleaned_item = check_string(
-                    check, item, "{}.items[{}]".format(path, j), 1, 200
-                )
+                cleaned_item = check_string(check, item, f"{path}.items[{j}]", 1, 200)
                 if cleaned_item is None:
                     ok = False
                 else:
@@ -323,7 +338,9 @@ def _check_coord(check, value, path):
         check.fail(path, "must be a number")
         return None
     if not math.isfinite(value) or abs(value) > MAX_HANDWRITING_COORD:
-        check.fail(path, "must be a finite number with |value| <= {}".format(MAX_HANDWRITING_COORD))
+        check.fail(
+            path, f"must be a finite number with |value| <= {MAX_HANDWRITING_COORD}"
+        )
         return None
     return round(float(value), 3)
 
@@ -333,8 +350,7 @@ def _check_viewbox(check, viewbox, path):
         check.fail(path, "must be a list of 4 numbers: x, y, width, height")
         return None
     cleaned = [
-        _check_coord(check, value, "{}[{}]".format(path, i))
-        for i, value in enumerate(viewbox)
+        _check_coord(check, value, f"{path}[{i}]") for i, value in enumerate(viewbox)
     ]
     if any(value is None for value in cleaned):
         return None
@@ -342,29 +358,30 @@ def _check_viewbox(check, viewbox, path):
         check.fail(path, "width and height must be positive")
         return None
     if cleaned[2] > MAX_VIEWBOX_DIM or cleaned[3] > MAX_VIEWBOX_DIM:
-        check.fail(path, "width and height must be <= {}".format(MAX_VIEWBOX_DIM))
+        check.fail(path, f"width and height must be <= {MAX_VIEWBOX_DIM}")
         return None
     return cleaned
 
 
 def _check_strokes(check, strokes, path):
-    if not isinstance(strokes, list) or not 1 <= len(strokes) <= MAX_HANDWRITING_STROKES:
-        check.fail(
-            path, "must be a list of 1..{} strokes".format(MAX_HANDWRITING_STROKES)
-        )
+    if (
+        not isinstance(strokes, list)
+        or not 1 <= len(strokes) <= MAX_HANDWRITING_STROKES
+    ):
+        check.fail(path, f"must be a list of 1..{MAX_HANDWRITING_STROKES} strokes")
         return None
     cleaned = []
     total = 0
     ok = True
     for i, stroke in enumerate(strokes):
-        spath = "{}[{}]".format(path, i)
+        spath = f"{path}[{i}]"
         if not isinstance(stroke, list) or not 1 <= len(stroke) <= MAX_STROKE_POINTS:
-            check.fail(spath, "must be a list of 1..{} points".format(MAX_STROKE_POINTS))
+            check.fail(spath, f"must be a list of 1..{MAX_STROKE_POINTS} points")
             ok = False
             continue
         clean_stroke = []
         for j, point in enumerate(stroke):
-            ppath = "{}[{}]".format(spath, j)
+            ppath = f"{spath}[{j}]"
             if not isinstance(point, list) or len(point) != 2:
                 check.fail(ppath, "must be a point: [x, y]")
                 ok = False
@@ -381,7 +398,7 @@ def _check_strokes(check, strokes, path):
     if not ok or not cleaned:
         return None
     if total > MAX_HANDWRITING_POINTS:
-        check.fail(path, "too many points in total (limit {})".format(MAX_HANDWRITING_POINTS))
+        check.fail(path, f"too many points in total (limit {MAX_HANDWRITING_POINTS})")
         return None
     return cleaned
 
@@ -395,12 +412,12 @@ def _esc_multiline(text):
 
 
 def _mmss(seconds):
-    return "{:02d}:{:02d}".format(seconds // 60, seconds % 60)
+    return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
 
 def _fmt_num(value):
     """Shortest deterministic rendering of a coordinate (<= 3 decimals)."""
-    text = "{:.3f}".format(value).rstrip("0").rstrip(".")
+    text = f"{value:.3f}".rstrip("0").rstrip(".")
     return text if text and text != "-0" else "0"
 
 
@@ -732,7 +749,7 @@ def _section_html(section):
             lines.append("<h2>{}</h2>".format(_esc(section["heading"])))
         lines.append("<ul>")
         for item in section["items"]:
-            lines.append("<li>{}</li>".format(_esc(item)))
+            lines.append(f"<li>{_esc(item)}</li>")
         lines.append("</ul>")
         lines.append("</section>")
         return lines
@@ -755,9 +772,7 @@ def _section_html(section):
         ]
         for idx, choice in enumerate(section["choices"]):
             lines.append(
-                '<button type="button" class="daya-choice" data-choice="{}">{}</button>'.format(
-                    idx, _esc(choice)
-                )
+                f'<button type="button" class="daya-choice" data-choice="{idx}">{_esc(choice)}</button>'
             )
         lines.append("</div>")
         lines.append('<p class="daya-quiz-result" hidden></p>')
@@ -796,10 +811,10 @@ def _section_html(section):
         )
         for item in section["items"]:
             lines.append(
-                '<li><span class="daya-todo-text">{}</span>'
+                f'<li><span class="daya-todo-text">{_esc(item)}</span>'
                 '<button type="button" class="daya-todo-toggle">Done</button>'
                 '<button type="button" class="daya-todo-archive">Archive</button>'
-                "</li>".format(_esc(item))
+                "</li>"
             )
         lines.extend(
             [
@@ -815,7 +830,7 @@ def _section_html(section):
         return lines
 
     if stype in ("handwriting", "drawing"):
-        lines = ['<section class="daya-{}">'.format(stype)]
+        lines = [f'<section class="daya-{stype}">']
         if section["heading"]:
             lines.append("<h2>{}</h2>".format(_esc(section["heading"])))
         x, y, w, h = section["viewbox"]
@@ -823,17 +838,18 @@ def _section_html(section):
             '<svg class="daya-{}" viewBox="{} {} {} {}" role="img"'
             ' aria-label="{}">'.format(
                 "hand" if stype == "handwriting" else "drawing",
-                _fmt_num(x), _fmt_num(y), _fmt_num(w), _fmt_num(h),
+                _fmt_num(x),
+                _fmt_num(y),
+                _fmt_num(w),
+                _fmt_num(h),
                 _esc(section["text"]),
             )
         )
         for stroke in section["strokes"]:
-            d = "M" + " L".join(
-                "{} {}".format(_fmt_num(px), _fmt_num(py)) for px, py in stroke
-            )
+            d = "M" + " L".join(f"{_fmt_num(px)} {_fmt_num(py)}" for px, py in stroke)
             if len(stroke) == 1:
                 d += " l0.001 0"  # a single point still draws a dot
-            lines.append('<path d="{}"/>'.format(d))
+            lines.append(f'<path d="{d}"/>')
         lines.append("</svg>")
         lines.append("</section>")
         return lines
@@ -850,7 +866,7 @@ def generate(model):
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        '<meta name="generator" content="daya {}">'.format(__version__),
+        f'<meta name="generator" content="daya {__version__}">',
         "<title>{}</title>".format(_esc(model["title"])),
         "<style>",
         _CSS.replace("__ACCENT__", accent),
@@ -861,7 +877,9 @@ def generate(model):
         "<h1>{}</h1>".format(_esc(model["title"])),
     ]
     if model.get("description"):
-        out.append('<p class="lede">{}</p>'.format(_esc_multiline(model["description"])))
+        out.append(
+            '<p class="lede">{}</p>'.format(_esc_multiline(model["description"]))
+        )
     if model.get("back"):
         out.append(
             '<p class="daya-back"><a href="{}">{}</a></p>'.format(
@@ -873,9 +891,7 @@ def generate(model):
     out.extend(
         [
             "</main>",
-            "<footer>generated by daya {} &middot; deterministic, works offline<br>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.</footer>".format(
-                __version__
-            ),
+            f"<footer>generated by daya {__version__} &middot; deterministic, works offline<br>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.</footer>",
             "<script>",
             _JS,
             "</script>",
@@ -933,7 +949,7 @@ def self_check(page, model):
         problems.append("section count mismatch")
     for expected in _expected_strings(model):
         if expected not in page:
-            problems.append("escaped content missing: {!r}".format(expected[:40]))
+            problems.append(f"escaped content missing: {expected[:40]!r}")
     if problems:
         raise ValueError("generated page failed self-check: " + "; ".join(problems))
 
@@ -955,13 +971,16 @@ def schema():
                 ),
                 "label": "string 1..80",
             },
-            "sections": "list of 1..{} section objects".format(MAX_SECTIONS),
+            "sections": f"list of 1..{MAX_SECTIONS} section objects",
         },
         "section types": {
-            "text": {"heading": "string 1..80", "body": "string 1..2000, newlines kept"},
+            "text": {
+                "heading": "string 1..80",
+                "body": "string 1..2000, newlines kept",
+            },
             "list": {
                 "heading": "optional string 1..80",
-                "items": "list of 1..{} strings, each 1..200".format(MAX_LIST_ITEMS),
+                "items": f"list of 1..{MAX_LIST_ITEMS} strings, each 1..200",
             },
             "counter": {
                 "label": "string 1..80 (button text)",
@@ -979,21 +998,16 @@ def schema():
             "handwriting": {
                 "heading": "optional string 1..80",
                 "text": (
-                    "string 1..{}: the written words, used as the SVG's "
-                    "accessible name".format(MAX_HANDWRITING_TEXT)
+                    f"string 1..{MAX_HANDWRITING_TEXT}: the written words, used as the SVG's "
+                    "accessible name"
                 ),
                 "viewbox": "list of 4 numbers: x, y, width, height (positive size)",
                 "strokes": (
-                    "list of 1..{} polylines, each a list of 1..{} [x, y] "
-                    "points (finite numbers, |v| <= {}), at most {} points "
+                    f"list of 1..{MAX_HANDWRITING_STROKES} polylines, each a list of 1..{MAX_STROKE_POINTS} [x, y] "
+                    f"points (finite numbers, |v| <= {MAX_HANDWRITING_COORD}), at most {MAX_HANDWRITING_POINTS} points "
                     "overall; pre-rendered ahead of time, e.g. by "
                     "experiments/pengpt-handwriting/render_recipe.py - the "
                     "generator only validates and draws the numbers"
-                ).format(
-                    MAX_HANDWRITING_STROKES,
-                    MAX_STROKE_POINTS,
-                    MAX_HANDWRITING_COORD,
-                    MAX_HANDWRITING_POINTS,
                 ),
             },
             "drawing": (
@@ -1009,9 +1023,9 @@ def schema():
                     "per app"
                 ),
                 "items": (
-                    "optional list of 0..{} starter item strings, each 1..200; "
+                    f"optional list of 0..{MAX_TODO_SEED_ITEMS} starter item strings, each 1..200; "
                     "the list is editable on the page (add, done, archive, "
-                    "restore) and persists in the browser".format(MAX_TODO_SEED_ITEMS)
+                    "restore) and persists in the browser"
                 ),
             },
         },

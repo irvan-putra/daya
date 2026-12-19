@@ -3,7 +3,6 @@ import unittest
 
 from dayalib.domains import tindak_view as view
 
-
 VALID = {
     "domain": "tindak-view",
     "title": "Focus",

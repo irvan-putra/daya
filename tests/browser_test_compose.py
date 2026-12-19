@@ -18,7 +18,6 @@ Not part of the unittest suite; run directly:
 Requires a Chrome/Chromium binary. Exits 0 when every check passes.
 """
 
-import json
 import os
 import subprocess
 import sys
@@ -390,7 +389,9 @@ def main():
         print("no Chrome/Chromium found; cannot run browser tests", file=sys.stderr)
         return 2
 
-    with open(os.path.join(ROOT, "tests", "compose_fixtures.json"), encoding="utf-8") as fh:
+    with open(
+        os.path.join(ROOT, "tests", "compose_fixtures.json"), encoding="utf-8"
+    ) as fh:
         fixtures = fh.read()
     with open(os.path.join(ROOT, "docs", "compose.html"), encoding="utf-8") as fh:
         page = fh.read()

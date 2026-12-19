@@ -19,8 +19,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from dayalib.domains import tindak_view as view
-from tests.browser_test import find_chrome
+from dayalib.domains import tindak_view as view  # noqa: E402
+from tests.browser_test import find_chrome  # noqa: E402
 
 FIXTURE = {
     "domain": "tindak-view",
@@ -150,16 +150,14 @@ def main():
 
     model, errors = view.validate(FIXTURE)
     if errors:
-        print("fixture recipe invalid: {}".format(errors), file=sys.stderr)
+        print(f"fixture recipe invalid: {errors}", file=sys.stderr)
         return 2
     page = view.generate(model)
     harness = page.replace(
         '<script src="js/itd-controller.js"></script>',
-        "<script>\n{}\n</script>".format(MOCK),
+        f"<script>\n{MOCK}\n</script>",
     )
-    harness = harness.replace(
-        "</body>", "<script>\n{}\n</script>\n</body>".format(DRIVER)
-    )
+    harness = harness.replace("</body>", f"<script>\n{DRIVER}\n</script>\n</body>")
 
     workdir = tempfile.mkdtemp()
     harness_path = os.path.join(workdir, "harness-view.html")

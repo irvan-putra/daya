@@ -56,7 +56,7 @@ def validate(recipe):
             if _NAME_BAD.search(name):
                 check.fail(
                     "app.name",
-                    'cannot contain quotes, backslashes or control characters',
+                    "cannot contain quotes, backslashes or control characters",
                 )
             else:
                 app_model["name"] = name
@@ -119,23 +119,23 @@ def self_check(payload, model):
         with zipfile.ZipFile(io.BytesIO(payload)) as zf:
             names = zf.namelist()
             if names != ["index.html", "manifest.toml"]:
-                problems.append("zip entries mismatch: {!r}".format(names))
+                problems.append(f"zip entries mismatch: {names!r}")
             else:
                 page = zf.read("index.html").decode("utf-8")
                 manifest = zf.read("manifest.toml").decode("utf-8")
     except (zipfile.BadZipFile, UnicodeDecodeError) as exc:
-        raise ValueError("generated .xdc failed self-check: {}".format(exc))
+        raise ValueError(f"generated .xdc failed self-check: {exc}") from exc
     if not problems:
         try:
             web.self_check(page, model["page"])
         except ValueError as exc:
-            problems.append("inner page: {}".format(exc))
+            problems.append(f"inner page: {exc}")
         for needle in (
             'version = "{}"'.format(model["app"]["version"]),
             'name = "{}"'.format(model["app"]["name"]),
         ):
             if needle not in manifest:
-                problems.append("manifest missing {}".format(needle))
+                problems.append(f"manifest missing {needle}")
         if model["app"].get("source_code_url"):
             if model["app"]["source_code_url"] not in manifest:
                 problems.append("manifest missing source_code_url")
@@ -151,7 +151,7 @@ def schema():
         "fields": {
             "domain": 'the string "webxdc"',
             "app": {
-                "name": 'string 1..50, shown in the chat client; no quotes, backslashes or control characters',
+                "name": "string 1..50, shown in the chat client; no quotes, backslashes or control characters",
                 "version": '"x.y.z", three numbers',
                 "source_code_url": "optional https:// URL, host plus optional path",
             },

@@ -95,16 +95,12 @@ def _split_items(text, notes):
             continue
         if len(item) > _MAX_ITEM_LEN:
             notes.append(
-                "item {!r}... is over {} characters; truncated".format(
-                    item[:20], _MAX_ITEM_LEN
-                )
+                f"item {item[:20]!r}... is over {_MAX_ITEM_LEN} characters; truncated"
             )
             item = item[:_MAX_ITEM_LEN]
         items.append(item)
     if len(items) > web.MAX_LIST_ITEMS:
-        notes.append(
-            "only the first {} items were kept".format(web.MAX_LIST_ITEMS)
-        )
+        notes.append(f"only the first {web.MAX_LIST_ITEMS} items were kept")
         items = items[: web.MAX_LIST_ITEMS]
     return items
 
@@ -112,10 +108,10 @@ def _split_items(text, notes):
 def _slug(title, suffix, taken):
     base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "app"
     base = base[:24].strip("-")
-    key = "{}-{}".format(base, suffix)[:32].strip("-")
+    key = f"{base}-{suffix}"[:32].strip("-")
     n = 2
     while key in taken:
-        key = "{}-{}-{}".format(base, suffix, n)[:32].strip("-")
+        key = f"{base}-{suffix}-{n}"[:32].strip("-")
         n += 1
     taken.add(key)
     return key
@@ -125,19 +121,15 @@ def _timer_section(value, unit, label, notes):
     seconds = value * _UNITS[unit.lower()]
     if seconds > 3600:
         notes.append(
-            "timer of {} {}s is over the 3600 second limit; capped".format(
-                value, unit.lower()
-            )
+            f"timer of {value} {unit.lower()}s is over the 3600 second limit; capped"
         )
         seconds = 3600
     if seconds < 5:
         notes.append(
-            "timer of {} {}s is under the 5 second minimum; raised to 5".format(
-                value, unit.lower()
-            )
+            f"timer of {value} {unit.lower()}s is under the 5 second minimum; raised to 5"
         )
         seconds = 5
-    label = _strip_quotes(label or "{} timer".format(unit.capitalize()))[:80]
+    label = _strip_quotes(label or f"{unit.capitalize()} timer")[:80]
     return {"type": "timer", "label": label, "seconds": seconds}
 
 
@@ -145,10 +137,14 @@ def _parse_section(sentence, title, taken_keys, notes):
     """Match one sentence to one section, or return None."""
     match = _TIMER_A_RE.match(sentence)
     if match:
-        return _timer_section(int(match.group(1)), match.group(2), match.group(4), notes)
+        return _timer_section(
+            int(match.group(1)), match.group(2), match.group(4), notes
+        )
     match = _TIMER_B_RE.match(sentence)
     if match:
-        return _timer_section(int(match.group(2)), match.group(3), match.group(4), notes)
+        return _timer_section(
+            int(match.group(2)), match.group(3), match.group(4), notes
+        )
     match = _POMODORO_RE.match(sentence)
     if match:
         notes.append("no duration given for the pomodoro; used 25 minutes")
@@ -172,7 +168,7 @@ def _parse_section(sentence, title, taken_keys, notes):
         items = _split_items(match.group(1), notes)
         if items:
             return {"type": "list", "items": items}
-        notes.append("a list needs at least one item; ignored {!r}".format(sentence))
+        notes.append(f"a list needs at least one item; ignored {sentence!r}")
         return None
     match = _TEXT_RE.match(sentence)
     if match:
@@ -210,22 +206,31 @@ def describe(text):
         match = _TITLE_RE.search(sentence)
         if match and title is None:
             title = _strip_quotes(match.group(1))[:80]
-            sentence = (sentence[: match.start()] + " " + sentence[match.end() :]).strip(" ,")
+            sentence = (
+                sentence[: match.start()] + " " + sentence[match.end() :]
+            ).strip(" ,")
             if not sentence:
                 continue
         for name in sorted(web.ACCENTS):
-            if re.search(r"\b{}\b".format(name), sentence, re.IGNORECASE):
+            if re.search(rf"\b{name}\b", sentence, re.IGNORECASE):
                 if accent is None:
                     accent = name
                     sentence = re.sub(
-                        r"\b{}\b".format(name), "", sentence, count=1,
+                        rf"\b{name}\b",
+                        "",
+                        sentence,
+                        count=1,
                         flags=re.IGNORECASE,
                     ).strip()
                 break
         match = _DESCRIPTION_RE.search(sentence)
         if match and description is None:
-            description = _strip_quotes(match.group(1) or match.group(2)).strip(" ,")[:280]
-            sentence = (sentence[: match.start()] + " " + sentence[match.end() :]).strip(" ,")
+            description = _strip_quotes(match.group(1) or match.group(2)).strip(" ,")[
+                :280
+            ]
+            sentence = (
+                sentence[: match.start()] + " " + sentence[match.end() :]
+            ).strip(" ,")
             if not sentence:
                 continue
         sentence = re.sub(r"\s*,\s*", ", ", sentence).strip(" ,")
@@ -234,14 +239,14 @@ def describe(text):
 
     if title is None:
         title = "My app"
-        notes.append("no name found (try: called \"Errands\"); used {!r}".format(title))
+        notes.append(f'no name found (try: called "Errands"); used {title!r}')
 
     taken_keys = set()
     sections = []
     for sentence in leftovers:
         section = _parse_section(sentence, title, taken_keys, notes)
         if section is None:
-            notes.append("not understood, ignored: {!r}".format(sentence))
+            notes.append(f"not understood, ignored: {sentence!r}")
         else:
             sections.append(section)
 

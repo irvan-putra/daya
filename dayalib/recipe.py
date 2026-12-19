@@ -21,7 +21,7 @@ class Checker:
         self.errors = []
 
     def fail(self, path, message):
-        self.errors.append("{}: {}".format(path, message))
+        self.errors.append(f"{path}: {message}")
 
 
 def load_recipe(path):
@@ -29,25 +29,23 @@ def load_recipe(path):
         with open(path, "rb") as fh:
             raw = fh.read(MAX_RECIPE_BYTES + 1)
     except OSError as exc:
-        raise RecipeError("cannot read {}: {}".format(path, exc.strerror or exc))
+        raise RecipeError(f"cannot read {path}: {exc.strerror or exc}") from exc
     if len(raw) > MAX_RECIPE_BYTES:
         raise RecipeError(
-            "{}: recipe is too large (limit {} bytes)".format(path, MAX_RECIPE_BYTES)
+            f"{path}: recipe is too large (limit {MAX_RECIPE_BYTES} bytes)"
         )
     try:
         text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        raise RecipeError("{}: recipe must be UTF-8 text".format(path))
+    except UnicodeDecodeError as exc:
+        raise RecipeError(f"{path}: recipe must be UTF-8 text") from exc
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise RecipeError(
-            "{}: not valid JSON (line {}, column {}): {}".format(
-                path, exc.lineno, exc.colno, exc.msg
-            )
-        )
+            f"{path}: not valid JSON (line {exc.lineno}, column {exc.colno}): {exc.msg}"
+        ) from exc
     if not isinstance(data, dict):
-        raise RecipeError("{}: top level must be a JSON object".format(path))
+        raise RecipeError(f"{path}: top level must be a JSON object")
     return data
 
 
@@ -58,7 +56,7 @@ def check_string(check, value, path, min_len, max_len):
     if not min_len <= len(value) <= max_len:
         check.fail(
             path,
-            "must be {}..{} characters, got {}".format(min_len, max_len, len(value)),
+            f"must be {min_len}..{max_len} characters, got {len(value)}",
         )
         return None
     return value
@@ -69,7 +67,7 @@ def check_int(check, value, path, min_v, max_v):
         check.fail(path, "must be a whole number")
         return None
     if not min_v <= value <= max_v:
-        check.fail(path, "must be between {} and {}, got {}".format(min_v, max_v, value))
+        check.fail(path, f"must be between {min_v} and {max_v}, got {value}")
         return None
     return value
 
@@ -77,4 +75,4 @@ def check_int(check, value, path, min_v, max_v):
 def check_no_unknown_keys(check, obj, allowed, path):
     for key in obj:
         if key not in allowed:
-            check.fail(path, "unknown field {!r}".format(key))
+            check.fail(path, f"unknown field {key!r}")

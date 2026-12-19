@@ -10,7 +10,7 @@ DAYA = os.path.join(ROOT, "daya")
 
 sys.path.insert(0, ROOT)
 
-from dayalib import __version__
+from dayalib import __version__  # noqa: E402
 
 
 def run_daya(*args):
@@ -34,7 +34,9 @@ class CliTests(unittest.TestCase):
 
     def test_build_example(self):
         out = os.path.join(self.dir, "app.html")
-        result = run_daya("build", os.path.join(ROOT, "examples", "focus-timer.json"), "-o", out)
+        result = run_daya(
+            "build", os.path.join(ROOT, "examples", "focus-timer.json"), "-o", out
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(os.path.exists(out))
         self.assertIn("sha256", result.stdout)
@@ -82,7 +84,9 @@ class CliTests(unittest.TestCase):
         self.assertIn("web", result.stderr)
 
     def test_validate_ok(self):
-        result = run_daya("validate", os.path.join(ROOT, "examples", "focus-timer.json"))
+        result = run_daya(
+            "validate", os.path.join(ROOT, "examples", "focus-timer.json")
+        )
         self.assertEqual(result.returncode, 0)
         self.assertIn("valid web recipe", result.stdout)
 

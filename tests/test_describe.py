@@ -49,20 +49,16 @@ class SectionParsingTests(unittest.TestCase):
 
     def test_todo_with_items(self):
         recipe, _notes = describe(
-            'a todo list with items: buy rice, call ana and book the train, '
+            "a todo list with items: buy rice, call ana and book the train, "
             'called "Errands"'
         )
         section = recipe["sections"][0]
         self.assertEqual(section["type"], "todo")
-        self.assertEqual(
-            section["items"], ["buy rice", "call ana", "book the train"]
-        )
+        self.assertEqual(section["items"], ["buy rice", "call ana", "book the train"])
         self.assertRegex(section["storage_key"], r"^[a-z0-9][a-z0-9-]{0,31}$")
 
     def test_two_todo_sections_get_distinct_keys(self):
-        recipe, _notes = describe(
-            'a todo list. another todo list, called "Two lists"'
-        )
+        recipe, _notes = describe('a todo list. another todo list, called "Two lists"')
         keys = [s["storage_key"] for s in recipe["sections"]]
         self.assertEqual(len(set(keys)), 2)
 
@@ -108,7 +104,7 @@ class FailureAndHonestyTests(unittest.TestCase):
         _recipe, notes = describe("a counter. quantum blockchain synergy")
         self.assertTrue(
             any("quantum blockchain synergy" in n for n in notes),
-            "ignored sentences must be reported, notes={!r}".format(notes),
+            f"ignored sentences must be reported, notes={notes!r}",
         )
 
     def test_too_long(self):
@@ -134,7 +130,7 @@ class EmittedRecipeTests(unittest.TestCase):
         for text in samples:
             recipe, _notes = describe(text)
             _model, errors = web.validate(recipe)
-            self.assertEqual(errors, [], "sample {!r}: {}".format(text, errors))
+            self.assertEqual(errors, [], f"sample {text!r}: {errors}")
 
     def test_recipe_json_round_trips(self):
         recipe, _notes = describe('a counter, called "Round"')
