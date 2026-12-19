@@ -17,8 +17,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from dayalib.describe import DescribeError, describe
-from dayalib.domains import web
+from dayalib.describe import DescribeError, describe  # noqa: E402
+from dayalib.domains import web  # noqa: E402
 
 DESCRIBE_INPUTS = [
     'a 25 minute timer for focus, called "Focus"',
@@ -37,7 +37,7 @@ DESCRIBE_INPUTS = [
     "text: hello there, general kenobi",
     "a note that says drink water",
     'description: a calm timer. a 10 minute timer, called "Tea", green',
-    "text: welcome. a counter. a list: a, b, called \"Multi\"",
+    'text: welcome. a counter. a list: a, b, called "Multi"',
     'a 25 minute timer for focus, called "Focus", description: a quiet pomodoro page, green',
     'a TO-DO LIST with items: UPPER, lower, called "Cases"',
     "a counter. quantum blockchain synergy",
@@ -51,25 +51,91 @@ VALIDATE_RECIPES = [
     {"domain": "web", "sections": []},
     {"domain": "web", "title": "no sections"},
     {"domain": "web", "title": "bad type", "sections": [{"type": "video"}]},
-    {"domain": "web", "title": "unknown", "sections": [{"type": "counter", "label": "x", "x": 1}]},
-    {"domain": "web", "title": "bad quiz", "sections": [{"type": "quiz", "question": "q", "choices": ["a"], "answer": 5}]},
-    {"domain": "web", "title": "no answer", "sections": [{"type": "quiz", "question": "q", "choices": ["a", "b"]}]},
-    {"domain": "web", "title": "bad key", "sections": [{"type": "todo", "storage_key": "BAD KEY!"}]},
-    {"domain": "web", "title": "dup keys", "sections": [
-        {"type": "todo", "storage_key": "same"},
-        {"type": "todo", "storage_key": "same"},
-    ]},
-    {"domain": "web", "title": "bad accent", "theme": {"accent": "purple"}, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "theme not object", "theme": "green", "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "bad back", "back": {"href": "https://evil.example/x.html", "label": "x"}, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "back ok", "back": {"href": "index.html", "label": "home"}, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "back dir", "back": {"href": "./", "label": "home"}, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "back bad dir", "back": {"href": "../", "label": "home"}, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "long timer", "sections": [{"type": "timer", "label": "t", "seconds": 99999}]},
-    {"domain": "web", "title": "todo no items ok", "sections": [{"type": "todo", "storage_key": "fine-key"}]},
+    {
+        "domain": "web",
+        "title": "unknown",
+        "sections": [{"type": "counter", "label": "x", "x": 1}],
+    },
+    {
+        "domain": "web",
+        "title": "bad quiz",
+        "sections": [{"type": "quiz", "question": "q", "choices": ["a"], "answer": 5}],
+    },
+    {
+        "domain": "web",
+        "title": "no answer",
+        "sections": [{"type": "quiz", "question": "q", "choices": ["a", "b"]}],
+    },
+    {
+        "domain": "web",
+        "title": "bad key",
+        "sections": [{"type": "todo", "storage_key": "BAD KEY!"}],
+    },
+    {
+        "domain": "web",
+        "title": "dup keys",
+        "sections": [
+            {"type": "todo", "storage_key": "same"},
+            {"type": "todo", "storage_key": "same"},
+        ],
+    },
+    {
+        "domain": "web",
+        "title": "bad accent",
+        "theme": {"accent": "purple"},
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "theme not object",
+        "theme": "green",
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "bad back",
+        "back": {"href": "https://evil.example/x.html", "label": "x"},
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "back ok",
+        "back": {"href": "index.html", "label": "home"},
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "back dir",
+        "back": {"href": "./", "label": "home"},
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "back bad dir",
+        "back": {"href": "../", "label": "home"},
+        "sections": [{"type": "counter", "label": "x"}],
+    },
+    {
+        "domain": "web",
+        "title": "long timer",
+        "sections": [{"type": "timer", "label": "t", "seconds": 99999}],
+    },
+    {
+        "domain": "web",
+        "title": "todo no items ok",
+        "sections": [{"type": "todo", "storage_key": "fine-key"}],
+    },
     {"domain": "web", "title": 42, "sections": [{"type": "counter", "label": "x"}]},
-    {"domain": "web", "title": "list empty", "sections": [{"type": "list", "items": []}]},
-    {"domain": "web", "title": "item types", "sections": [{"type": "list", "items": ["ok", 5, "also ok"]}]},
+    {
+        "domain": "web",
+        "title": "list empty",
+        "sections": [{"type": "list", "items": []}],
+    },
+    {
+        "domain": "web",
+        "title": "item types",
+        "sections": [{"type": "list", "items": ["ok", 5, "also ok"]}],
+    },
 ]
 
 
@@ -93,9 +159,7 @@ def main():
         json.dump(out, fh, indent=2, sort_keys=True)
         fh.write("\n")
     print(
-        "wrote {} ({} describe cases, {} validate cases)".format(
-            path, len(describe_cases), len(validate_cases)
-        )
+        f"wrote {path} ({len(describe_cases)} describe cases, {len(validate_cases)} validate cases)"
     )
 
 

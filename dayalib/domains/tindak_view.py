@@ -57,7 +57,9 @@ def validate(recipe):
         model["title"] = title
 
     if "description" in recipe:
-        description = check_string(check, recipe.get("description"), "description", 1, 280)
+        description = check_string(
+            check, recipe.get("description"), "description", 1, 280
+        )
         if description is not None:
             model["description"] = description
 
@@ -194,7 +196,7 @@ def generate(model):
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        '<meta name="generator" content="daya {}">'.format(__version__),
+        f'<meta name="generator" content="daya {__version__}">',
         "<title>{}</title>".format(_esc(model["title"])),
         "<style>",
         (web._CSS + "\n" + _CSS_EXTRA).replace("__ACCENT__", accent),
@@ -205,9 +207,11 @@ def generate(model):
         "<h1>{}</h1>".format(_esc(model["title"])),
     ]
     if model.get("description"):
-        out.append('<p class="lede">{}</p>'.format(
-            "<br>\n".join(_esc(line) for line in model["description"].split("\n"))
-        ))
+        out.append(
+            '<p class="lede">{}</p>'.format(
+                "<br>\n".join(_esc(line) for line in model["description"].split("\n"))
+            )
+        )
     out.extend(
         [
             '<form class="daya-todo-add" id="daya-view-add">',
@@ -217,9 +221,9 @@ def generate(model):
             "</form>",
             '<p class="daya-view-status" id="daya-view-status">Loading...</p>',
             '<ul class="daya-view-items" id="daya-view-items"></ul>',
-            '<a class="daya-view-full" href="{}">Full list</a>'.format(FULL_VIEW_HREF),
+            f'<a class="daya-view-full" href="{FULL_VIEW_HREF}">Full list</a>',
             "</main>",
-            '<script src="{}"></script>'.format(CONTROLLER_SRC),
+            f'<script src="{CONTROLLER_SRC}"></script>',
             "<script>",
             script,
             "</script>",
@@ -240,16 +244,22 @@ def self_check(page, model):
         problems.append("missing closing </html>")
     if page.count("<script") != 2:
         problems.append("expected the controller tag plus one inline template")
-    for needle in (_esc(model["title"]), 'href="{}"'.format(FULL_VIEW_HREF),
-                   'src="{}"'.format(CONTROLLER_SRC)):
+    for needle in (
+        _esc(model["title"]),
+        f'href="{FULL_VIEW_HREF}"',
+        f'src="{CONTROLLER_SRC}"',
+    ):
         if needle not in page:
-            problems.append("missing expected content: {!r}".format(needle[:40]))
-    if model.get("description") and _esc(model["description"].split("\n")[0]) not in page:
+            problems.append(f"missing expected content: {needle[:40]!r}")
+    if (
+        model.get("description")
+        and _esc(model["description"].split("\n")[0]) not in page
+    ):
         problems.append("escaped description missing")
     # Contract guard: generated views hold no state and touch no transport.
     for banned in ("localStorage", "webxdc", "MergeDoc", "sendUpdate"):
         if banned in page:
-            problems.append("forbidden reference in view: {}".format(banned))
+            problems.append(f"forbidden reference in view: {banned}")
     if problems:
         raise ValueError("generated view failed self-check: " + "; ".join(problems))
 
@@ -273,8 +283,12 @@ def schema():
         "controller contract": {
             "script": CONTROLLER_SRC + " (owner-authored)",
             "global": "window." + CONTROLLER_GLOBAL,
-            "methods": ["snapshot()", "subscribe(fn) -> unsubscribe",
-                        "addTitle(title)", "toggleDone(id)"],
+            "methods": [
+                "snapshot()",
+                "subscribe(fn) -> unsubscribe",
+                "addTitle(title)",
+                "toggleDone(id)",
+            ],
         },
         "safety": (
             "The view holds no state: self_check rejects any output "

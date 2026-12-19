@@ -101,7 +101,7 @@ class BackLinkTests(unittest.TestCase):
             _model, errors = web.validate(recipe)
             self.assertTrue(
                 any(e.startswith("back.href:") for e in errors),
-                "href={!r} should fail".format(bad),
+                f"href={bad!r} should fail",
             )
 
     def test_back_label_escaped(self):
@@ -133,7 +133,7 @@ class ScriptBlockTests(unittest.TestCase):
         self.assertEqual(page[start:end], web._JS)
 
     def test_no_recipe_data_inside_script_block(self):
-        sneaky = 'line seps \u2028 and \u2029 and </script><script>alert(1)</script>'
+        sneaky = "line seps \u2028 and \u2029 and </script><script>alert(1)</script>"
         recipe = {
             "domain": "web",
             "title": "t",
@@ -175,7 +175,12 @@ class SecurityTests(unittest.TestCase):
             "domain": "web",
             "title": "t",
             "sections": [
-                {"type": "text", "heading": "h", "body": "b", "url": "https://example.com"}
+                {
+                    "type": "text",
+                    "heading": "h",
+                    "body": "b",
+                    "url": "https://example.com",
+                }
             ],
         }
         _model, errors = web.validate(recipe)
@@ -185,9 +190,11 @@ class SecurityTests(unittest.TestCase):
         rng = random.Random(20261119)
         alphabet = "<>&\"'`=/script(){}[];:\\"
         for round_no in range(200):
-            raw = "ZZ" + "".join(
-                rng.choice(alphabet) for _ in range(rng.randrange(1, 30))
-            ) + "ZZ"  # trailing sentinel: raw can never prefix its escaped form
+            raw = (
+                "ZZ"
+                + "".join(rng.choice(alphabet) for _ in range(rng.randrange(1, 30)))
+                + "ZZ"
+            )  # trailing sentinel: raw can never prefix its escaped form
             recipe = {
                 "domain": "web",
                 "title": "fuzz",
@@ -197,7 +204,7 @@ class SecurityTests(unittest.TestCase):
             escaped = html.escape(raw, quote=True)
             if escaped != raw:
                 self.assertNotIn(
-                    raw, page, "round {}: raw recipe string leaked".format(round_no)
+                    raw, page, f"round {round_no}: raw recipe string leaked"
                 )
             self.assertIn(escaped, page)
             self.assertEqual(page.count("<script>"), 1)
@@ -255,7 +262,7 @@ class TodoTests(unittest.TestCase):
             _model, errors = web.validate(self.recipe(section))
             self.assertTrue(
                 any(e.startswith("sections[0].storage_key:") for e in errors),
-                "storage_key={!r} should fail".format(bad),
+                f"storage_key={bad!r} should fail",
             )
 
     def test_todo_duplicate_storage_key_rejected(self):
@@ -268,7 +275,9 @@ class TodoTests(unittest.TestCase):
             ],
         }
         _model, errors = web.validate(recipe)
-        self.assertIn("sections[1].storage_key: duplicates an earlier todo section", errors)
+        self.assertIn(
+            "sections[1].storage_key: duplicates an earlier todo section", errors
+        )
 
     def test_todo_items_bounded(self):
         for bad_items in (
@@ -280,7 +289,7 @@ class TodoTests(unittest.TestCase):
         ):
             section = {"type": "todo", "storage_key": "b1", "items": bad_items}
             _model, errors = web.validate(self.recipe(section))
-            self.assertTrue(errors, "items={!r} should fail".format(bad_items))
+            self.assertTrue(errors, f"items={bad_items!r} should fail")
 
     def test_todo_unknown_field_rejected(self):
         section = {"type": "todo", "storage_key": "u1", "url": "https://x.example"}
@@ -299,14 +308,19 @@ class TodoTests(unittest.TestCase):
 
 class ValidateTests(unittest.TestCase):
     def test_missing_title(self):
-        _model, errors = web.validate({"domain": "web", "sections": [{"type": "counter", "label": "x"}]})
+        _model, errors = web.validate(
+            {"domain": "web", "sections": [{"type": "counter", "label": "x"}]}
+        )
         self.assertIn("title: must be a string", errors)
 
     def test_unknown_section_type(self):
         _model, errors = web.validate(
             {"domain": "web", "title": "t", "sections": [{"type": "video"}]}
         )
-        self.assertIn("sections[0].type: must be one of: text, list, counter, quiz, timer, todo, handwriting, drawing", errors)
+        self.assertIn(
+            "sections[0].type: must be one of: text, list, counter, quiz, timer, todo, handwriting, drawing",
+            errors,
+        )
 
     def test_quiz_answer_must_be_valid_index(self):
         recipe = {
@@ -323,7 +337,9 @@ class ValidateTests(unittest.TestCase):
         recipe = {
             "domain": "web",
             "title": "t",
-            "sections": [{"type": "quiz", "question": "q", "choices": ["a"], "answer": 0}],
+            "sections": [
+                {"type": "quiz", "question": "q", "choices": ["a"], "answer": 0}
+            ],
         }
         _model, errors = web.validate(recipe)
         self.assertIn("sections[0].choices: must be a list of 2..6 choices", errors)
@@ -336,7 +352,7 @@ class ValidateTests(unittest.TestCase):
                 "sections": [{"type": "timer", "label": "x", "seconds": bad}],
             }
             _model, errors = web.validate(recipe)
-            self.assertTrue(errors, "seconds={!r} should fail".format(bad))
+            self.assertTrue(errors, f"seconds={bad!r} should fail")
 
     def test_counter_start_must_be_int_not_bool(self):
         recipe = {
@@ -355,7 +371,9 @@ class ValidateTests(unittest.TestCase):
             "sections": [{"type": "counter", "label": "x"}],
         }
         _model, errors = web.validate(recipe)
-        self.assertTrue(any(e.startswith("theme.accent: must be one of:") for e in errors))
+        self.assertTrue(
+            any(e.startswith("theme.accent: must be one of:") for e in errors)
+        )
 
     def test_multiple_errors_all_reported(self):
         recipe = {
@@ -414,8 +432,8 @@ class HandwritingTests(unittest.TestCase):
         section["text"] = '<script>alert(1)</script> & "quotes"'
         page = build(self.recipe(section))
         self.assertIn(
-            "aria-label=\"&lt;script&gt;alert(1)&lt;/script&gt; &amp;"
-            " &quot;quotes&quot;\"",
+            'aria-label="&lt;script&gt;alert(1)&lt;/script&gt; &amp;'
+            ' &quot;quotes&quot;"',
             page,
         )
         self.assertNotIn("<script>alert(1)</script>", page.split("<script>")[0])
@@ -438,7 +456,7 @@ class HandwritingTests(unittest.TestCase):
             section = self.valid_section()
             section["viewbox"] = bad
             _model, errors = web.validate(self.recipe(section))
-            self.assertTrue(errors, "viewbox={!r} should fail".format(bad))
+            self.assertTrue(errors, f"viewbox={bad!r} should fail")
 
     def test_handwriting_rejects_bad_strokes(self):
         for bad in (
@@ -456,17 +474,16 @@ class HandwritingTests(unittest.TestCase):
             section = self.valid_section()
             section["strokes"] = bad
             _model, errors = web.validate(self.recipe(section))
-            self.assertTrue(errors, "strokes={!r} should fail".format(bad))
+            self.assertTrue(errors, f"strokes={bad!r} should fail")
 
     def test_handwriting_rejects_too_many_points(self):
         section = self.valid_section()
         section["strokes"] = [
-            [[0, 0]] * 2000 for _ in range(11)  # 22000 points overall
+            [[0, 0]] * 2000
+            for _ in range(11)  # 22000 points overall
         ]
         _model, errors = web.validate(self.recipe(section))
-        self.assertTrue(
-            any("too many points" in e for e in errors), errors
-        )
+        self.assertTrue(any("too many points" in e for e in errors), errors)
 
     def test_handwriting_rejects_long_text(self):
         section = self.valid_section()
@@ -508,9 +525,7 @@ class DrawingTests(unittest.TestCase):
             ' role="img" aria-label="a penguin wearing a top hat">',
             page,
         )
-        self.assertIn(
-            '<path d="M-0.3 0.1 L0 -0.4 L0.3 0.1 L0 0.45 L-0.3 0.1"/>', page
-        )
+        self.assertIn('<path d="M-0.3 0.1 L0 -0.4 L0.3 0.1 L0 0.45 L-0.3 0.1"/>', page)
         self.assertIn("stroke: #111", page)  # dark ink, not the accent
 
     def test_drawing_deterministic_bytes(self):
