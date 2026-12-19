@@ -13,6 +13,9 @@ ruff check dayalib daya tests
 echo "== ruff (format)"
 ruff format --check dayalib daya tests
 
+echo "== pyright"
+pyright
+
 echo "== pytest under coverage"
 coverage run --source=dayalib -m pytest -q
 coverage report --show-missing

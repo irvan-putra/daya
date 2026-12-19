@@ -256,7 +256,7 @@ class TodoTests(unittest.TestCase):
 
     def test_todo_storage_key_required_and_slug(self):
         for bad in (None, "", "Has Upper", "under_score", "-lead", "x" * 33, 7):
-            section = {"type": "todo"}
+            section: dict[str, object] = {"type": "todo"}
             if bad is not None:
                 section["storage_key"] = bad
             _model, errors = web.validate(self.recipe(section))
