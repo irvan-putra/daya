@@ -13,6 +13,7 @@ timestamps, no randomness, no network access: same recipe, same bytes.
 import html
 import math
 import re
+from typing import Any
 
 from .. import __version__
 from ..recipe import Checker, check_int, check_no_unknown_keys, check_string
@@ -82,7 +83,7 @@ _BACK_HREF_RE = re.compile(
 def validate(recipe):
     """Return (model, errors). model is cleaned input safe to generate from."""
     check = Checker()
-    model = {"sections": []}
+    model: dict[str, Any] = {"sections": []}
 
     check_no_unknown_keys(check, recipe, _TOP_KEYS, "recipe")
 
@@ -354,13 +355,14 @@ def _check_viewbox(check, viewbox, path):
     ]
     if any(value is None for value in cleaned):
         return None
-    if cleaned[2] <= 0 or cleaned[3] <= 0:
+    box = [value for value in cleaned if value is not None]
+    if box[2] <= 0 or box[3] <= 0:
         check.fail(path, "width and height must be positive")
         return None
-    if cleaned[2] > MAX_VIEWBOX_DIM or cleaned[3] > MAX_VIEWBOX_DIM:
+    if box[2] > MAX_VIEWBOX_DIM or box[3] > MAX_VIEWBOX_DIM:
         check.fail(path, f"width and height must be <= {MAX_VIEWBOX_DIM}")
         return None
-    return cleaned
+    return box
 
 
 def _check_strokes(check, strokes, path):

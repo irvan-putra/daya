@@ -82,10 +82,11 @@ class ValidateTests(unittest.TestCase):
 
     def test_name_rules(self):
         for bad in (None, "", "x" * 51, 'has "quote"', "back\\slash", "new\nline", 7):
-            recipe = dict(VALID)
-            recipe["app"] = {"version": "0.1.0"}
+            recipe: dict[str, object] = dict(VALID)
+            app: dict[str, object] = {"version": "0.1.0"}
+            recipe["app"] = app
             if bad is not None:
-                recipe["app"]["name"] = bad
+                app["name"] = bad
             errors = self.errors(recipe)
             self.assertTrue(
                 any(e.startswith("app.name:") for e in errors),
@@ -94,10 +95,11 @@ class ValidateTests(unittest.TestCase):
 
     def test_version_rules(self):
         for bad in (None, "1.0", "v1.0.0", "1.0.0-beta", "latest", 5):
-            recipe = dict(VALID)
-            recipe["app"] = {"name": "ok"}
+            recipe: dict[str, object] = dict(VALID)
+            app: dict[str, object] = {"name": "ok"}
+            recipe["app"] = app
             if bad is not None:
-                recipe["app"]["version"] = bad
+                app["version"] = bad
             errors = self.errors(recipe)
             self.assertTrue(
                 any(e.startswith("app.version:") for e in errors),
