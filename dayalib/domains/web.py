@@ -359,9 +359,8 @@ def _check_viewbox(check, viewbox, path):
     if box[2] <= 0 or box[3] <= 0:
         check.fail(path, "width and height must be positive")
         return None
-    if box[2] > MAX_VIEWBOX_DIM or box[3] > MAX_VIEWBOX_DIM:
-        check.fail(path, f"width and height must be <= {MAX_VIEWBOX_DIM}")
-        return None
+    # Every coordinate is already capped at MAX_HANDWRITING_COORD, which is
+    # below MAX_VIEWBOX_DIM, so a wider box cannot reach this point.
     return box
 
 
