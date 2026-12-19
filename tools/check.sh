@@ -18,4 +18,4 @@ pyright
 
 echo "== pytest under coverage"
 coverage run --source=dayalib -m pytest -q
-coverage report --show-missing
+coverage report --show-missing --fail-under=100
