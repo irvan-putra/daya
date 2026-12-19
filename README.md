@@ -28,6 +28,22 @@ No dependencies, no install. Python 3 standard library only.
 Open the generated `.html` in any browser. It is one self-contained
 file that works offline.
 
+## Checks
+
+One command runs every check, locally and in CI:
+
+```sh
+pip install -r requirements-dev.txt
+sh tools/check.sh
+```
+
+It lints and formats with ruff, type-checks with pyright, then runs the
+tests under coverage and fails below **100%** of `dayalib/`. No exclusions,
+no ignore list: a new module or a new branch arrives with its test. The
+three Chrome-driven scripts under `tests/browser_test*.py` are not pytest
+tests; they run directly (`python3 tests/browser_test.py`) and need a
+browser.
+
 ## How it works
 
 1. A recipe is a small JSON object with a `domain` field.

@@ -181,3 +181,53 @@ class EmittedRecipeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DescribeLimitTests(unittest.TestCase):
+    """The parser is bounded: every bound has a note, and the notes are the
+    contract a chatbot reads, so each one is exercised here."""
+
+    def test_an_empty_item_is_skipped(self):
+        recipe, _notes = describe("a list: one, , two")
+        self.assertEqual(recipe["sections"][0]["items"], ["one", "two"])
+
+    def test_a_long_item_is_truncated_and_said_so(self):
+        _recipe, notes = describe("a list: " + "x" * 250)
+        self.assertTrue(any("is over 200 characters" in n for n in notes), notes)
+
+    def test_too_many_items_are_capped_and_said_so(self):
+        items = ", ".join(f"item {i}" for i in range(web.MAX_LIST_ITEMS + 2))
+        recipe, notes = describe("a list: " + items)
+        self.assertEqual(len(recipe["sections"][0]["items"]), web.MAX_LIST_ITEMS)
+        self.assertTrue(any("only the first" in n for n in notes), notes)
+
+    def test_a_list_with_no_items_is_ignored(self):
+        with self.assertRaises(DescribeError):
+            describe("a checklist: and")
+
+    def test_a_long_text_section_is_truncated_and_said_so(self):
+        recipe, notes = describe("text: " + "y" * 2100)
+        self.assertEqual(len(recipe["sections"][0]["body"]), 2000)
+        self.assertTrue(any("over 2000 characters" in n for n in notes), notes)
+
+    def test_a_name_alone_leaves_nothing_to_build(self):
+        with self.assertRaises(DescribeError):
+            describe('called "Only a name"')
+
+    def test_an_empty_sentence_between_delimiters_is_skipped(self):
+        recipe, _notes = describe("a counter for push ups. .")
+        self.assertEqual(recipe["sections"][0]["type"], "counter")
+
+    def test_an_accent_word_sets_the_theme(self):
+        recipe, _notes = describe("a counter for push ups in indigo")
+        self.assertEqual(recipe["theme"]["accent"], "indigo")
+
+    def test_a_recipe_that_fails_its_own_validation_is_an_internal_error(self):
+        from unittest import mock
+
+        with mock.patch.object(
+            web, "validate", return_value=({}, ["title: something is wrong"])
+        ):
+            with self.assertRaises(DescribeError) as caught:
+                describe("pomodoro")
+        self.assertIn("parsed recipe failed validation", str(caught.exception))
