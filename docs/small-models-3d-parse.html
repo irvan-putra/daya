@@ -133,10 +133,11 @@ async function run(source, label) {
     const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
     const tensor = out.predicted_depth;
-    const [, h, w] = tensor.dims;
     const data = tensor.data;
 
     const depthImage = out.depth;
+    const w = depthImage.width;
+    const h = depthImage.height;
     const imageCanvas = document.createElement("canvas");
     imageCanvas.width = w;
     imageCanvas.height = h;
