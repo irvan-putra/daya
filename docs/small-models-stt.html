@@ -255,6 +255,19 @@ async function piperClip(statusNode) {
   return { samples, rate };
 }
 
+function peakNormalise(samples) {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const v = Math.abs(samples[i]);
+    if (v > peak) peak = v;
+  }
+  if (!peak) return samples;
+  const gain = 0.95 / peak;
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) out[i] = samples[i] * gain;
+  return out;
+}
+
 function resampleTo16k(samples, rate) {
   if (rate === 16000) return samples;
   const ratio = rate / 16000;
@@ -279,11 +292,11 @@ el("simulate").addEventListener("click", async () => {
   try {
     const { samples, rate } = await piperClip(status);
     const seconds = (samples.length / rate).toFixed(2);
-    log.textContent = `Piper produced ${seconds} s at ${rate} Hz. Now the gate reads it, 32 ms at a time.`;
+    log.textContent = `Piper produced ${seconds} s at ${rate} Hz, peak-normalised before the gate. Now the gate reads it, 32 ms at a time.`;
 
     await loadVad(status);
     resetState();
-    const audio16k = resampleTo16k(samples, rate);
+    const audio16k = resampleTo16k(peakNormalise(samples), rate);
     const frames = Math.floor(audio16k.length / 512);
     const kept = [];
     let speechFrames = 0;
