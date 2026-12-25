@@ -27,9 +27,11 @@ recogniser.</p>
 <p class="facts" id="sim-log"></p>
 <p class="facts" id="sim-reference"></p>
 <pre id="sim-out" hidden></pre>
-<p class="facts">Whisper tiny is 39&nbsp;M parameters and strong in English; on Indonesian it is weak, and the
-transcript above will show that. The demo proves the chain runs end to end, not that the words come back
-right. A larger Whisper, or a recogniser trained on Indonesian, is the fix, and both cost more than 41&nbsp;MB.</p>
+<p class="facts">Measured here on 25 December 2026: this clip came back with one word wrong ("Kita ada" for
+"Tidak ada") and the rest right, in 2.1&nbsp;s of compute for 6.4&nbsp;s of audio. The language hint is what
+makes that work: without it the same clip came back as English nonsense ("this is Suara from the Italian
+branch"). A 39&nbsp;M-parameter recogniser is good enough to prove the chain and not good enough to trust on a
+name or a number.</p>
 </div>
 
 <div class="card">
