@@ -19,6 +19,10 @@ still, picked up, held and thrown.</p>
 <p class="facts">Open this page on a phone. On a laptop with no motion sensor the readings stay at zero, which
 is the page telling you the truth rather than failing.</p>
 <p><button id="enable">Start reading the sensor</button></p>
+<p class="facts"><strong>Simulated input.</strong> No motion sensor? Replay a recorded trace of a pick-up, a
+hold and a throw through the same thresholds the live path uses. This proves the classifier and the code
+path; it does not prove the sensor.</p>
+<p><button id="replay" class="secondary">Replay a synthetic pick-up, hold and throw</button></p>
 <p class="status" id="status">Idle. Nothing is read until you press the button.</p>
 <div class="bar"><span id="bar"></span></div>
 <dl class="spec">
@@ -132,6 +136,41 @@ async function enable() {
   }
 }
 
+const TRACE = [
+  // seconds, linear acceleration, rotation rate, gravity magnitude: a still ball,
+  // a hand closing round it, a lift, a hold, a throw, a landing.
+  [0.0, 0.1, 1, 9.8], [0.5, 0.2, 2, 9.8], [1.0, 3.4, 55, 9.8], [1.2, 9.5, 120, 9.9],
+  [1.6, 2.2, 40, 9.7], [2.0, 0.4, 6, 9.8], [2.6, 0.3, 3, 9.8], [3.2, 0.2, 2, 9.8],
+  [3.6, 11.8, 210, 9.2], [3.8, 1.2, 90, 2.4], [4.2, 0.8, 30, 2.1], [4.6, 16.0, 180, 9.9],
+  [5.0, 1.5, 45, 9.8], [5.6, 0.3, 4, 9.8], [6.2, 0.2, 2, 9.8]
+];
+
+async function replay() {
+  const button = el("replay");
+  button.disabled = true;
+  seen.clear();
+  stillSince = 0;
+  state = "unknown";
+  el("events").textContent = "none yet";
+  setStatus("Replaying a 6.2 s trace through the same thresholds…");
+  for (const [t, linear, rotation, magnitude] of TRACE) {
+    const next = classify(magnitude, linear, rotation, performance.now() + t * 1000);
+    if (next !== state) {
+      if (state !== "unknown") seen.add(next);
+      state = next;
+      el("state").textContent = state;
+      el("events").textContent = seen.size ? [...seen].join(", ") : "none yet";
+    }
+    el("accel").textContent = `${magnitude.toFixed(2)} m/s² total, ${linear.toFixed(2)} without gravity`;
+    el("gyro").textContent = `${rotation.toFixed(1)} °/s`;
+    el("bar").style.width = `${Math.min(100, Math.round((linear / 20) * 100))}%`;
+    await new Promise((r) => setTimeout(r, 320));
+  }
+  setStatus(`Replay done: ${[...seen].join(", ")}. (Simulated input: no sensor was read.)`);
+  button.disabled = false;
+}
+
+el("replay").addEventListener("click", replay);
 el("enable").addEventListener("click", enable);
 </script>
 </body>

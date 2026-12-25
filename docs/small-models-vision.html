@@ -18,6 +18,9 @@ in real time on a phone, in the page, with the camera as the only input.</p>
 <p class="facts">7.8&nbsp;MB of model plus about 14&nbsp;MB of WebAssembly runtime, downloaded once and kept by
 the browser. Nothing loads until you press the button, and the camera only starts then.</p>
 <p><button id="start">Start the camera</button> <button id="stop" class="secondary" disabled>Stop</button></p>
+<p class="facts"><strong>Simulated input.</strong> No camera? Pick a photo instead and it goes through the same
+landmarker, frame for frame. This proves the model and the code path; it does not prove your camera.</p>
+<p><label class="secondary">a photo <input type="file" id="photo" accept="image/*"></label></p>
 <p class="status" id="status">Idle.</p>
 <video id="video" playsinline muted hidden></video>
 <canvas id="canvas" width="640" height="480"></canvas>
@@ -167,6 +170,51 @@ function stop() {
   el("start").disabled = false;
   setStatus("Stopped. The camera is released.");
 }
+
+async function still(image) {
+  try {
+    await loadModel();
+    setStatus("Running the landmarker on the photo…");
+    const started = performance.now();
+    const result = landmarker.detect(image);
+    const hands = result.landmarks ? result.landmarks.length : 0;
+    canvas.width = image.width || 640;
+    canvas.height = image.height || 480;
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#4f46e5";
+    ctx.fillStyle = "#4f46e5";
+    ctx.lineWidth = 3;
+    for (const hand of result.landmarks || []) {
+      for (const [a, b] of CONNECTIONS) {
+        ctx.beginPath();
+        ctx.moveTo(hand[a].x * canvas.width, hand[a].y * canvas.height);
+        ctx.lineTo(hand[b].x * canvas.width, hand[b].y * canvas.height);
+        ctx.stroke();
+      }
+      for (const point of hand) {
+        ctx.beginPath();
+        ctx.arc(point.x * canvas.width, point.y * canvas.height, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    el("result").textContent = `${hands} hand${hands === 1 ? "" : "s"} in the photo, ${((performance.now() - started) / 1000).toFixed(2)} s on one still frame. (Simulated input: the camera was not involved.)`;
+    setStatus("Done. If it found nothing, the photo has no hand the model can see, or the hand is too small.");
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+  }
+}
+
+el("photo").addEventListener("change", (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const image = new Image();
+  image.onload = () => still(image);
+  image.onerror = () => setStatus("That file did not load as an image.", true);
+  image.src = URL.createObjectURL(file);
+});
 
 el("start").addEventListener("click", start);
 el("stop").addEventListener("click", stop);
