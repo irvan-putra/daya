@@ -302,6 +302,9 @@ model is worth building (synthetic data only, no shipped-code changes).
 
 ## Development
 
+After cloning, run `sh ci/install-hooks.sh` once, so the identity check runs
+before every commit.
+
 ```sh
 python3 -m unittest discover -s tests -v
 ```
