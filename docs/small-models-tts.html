@@ -221,13 +221,13 @@ function wavBlob(samples, sampleRate) {
 }
 
 let ortReady = false;
-function ort() {
+function getOrt() {
   if (!ortReady) {
-    ort.env.wasm.wasmPaths = ORT_URL;
-    ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.wasmPaths = ORT_URL;
+    window.ort.env.wasm.numThreads = 1;
     ortReady = true;
   }
-  return ort;
+  return window.ort;
 }
 
 const sessions = new Map();
@@ -260,14 +260,14 @@ async function speak() {
     let session = sessions.get(voice.id);
     if (!session) {
       setStatus("Building the network, once per page load…");
-      const runtime = ort();
+      const runtime = getOrt();
       session = await runtime.InferenceSession.create(await voiceBlob.arrayBuffer());
       sessions.set(voice.id, session);
     }
 
     setStatus("Synthesising…");
     const length = ids.length;
-    const runtime = ort();
+    const runtime = getOrt();
     const feeds = {
       input: new runtime.Tensor("int64", BigInt64Array.from(ids.map((n) => BigInt(n))), [1, length]),
       input_lengths: new runtime.Tensor("int64", BigInt64Array.from([BigInt(length)])),
