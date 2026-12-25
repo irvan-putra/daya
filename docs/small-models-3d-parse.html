@@ -9,14 +9,28 @@
 <body>
 <main>
 <nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
-<h1>3D parsing: the small models are here</h1>
+<h1>3D parsing: depth to a point cloud</h1>
 <p class="lede">Reading a scene in three dimensions is the half of 3D where small models genuinely work: a
 27.3&nbsp;MB depth model, plus a projection, is a usable point cloud from one photo, on a phone.</p>
 
 <div class="card">
+<h2>Run it here</h2>
+<p class="facts">27.3&nbsp;MB, downloaded once and kept by the browser. Nothing loads until you press the
+button. Pick a photo of your own, or use the synthetic scene the page draws, which is labelled synthetic
+because the model was trained on photographs.</p>
+<p><button id="load">Load the depth model</button></p>
+<p><label class="secondary">a photo <input type="file" id="file" accept="image/*"></label>
+<button id="sample" class="secondary" disabled>Use the synthetic scene</button></p>
+<p class="status" id="status">Idle.</p>
+<canvas id="depth" width="640" height="360"></canvas>
+<canvas id="cloud" width="640" height="360"></canvas>
+<p class="facts" id="result">—</p>
+</div>
+
+<div class="card">
 <h2>What runs</h2>
 <dl class="spec">
-<dt><a href="https://huggingface.co/onnx-community/depth-anything-v2-small">Depth Anything V2 small</a></dt><dd>27,258,801 B quantised, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. About a second a frame in a browser, on the CPU. It returns a depth map; multiplying by the camera's field of view gives a point cloud.</dd>
+<dt><a href="https://huggingface.co/onnx-community/depth-anything-v2-small">Depth Anything V2 small</a></dt><dd>27,258,801 B quantised, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. It returns a relative depth map; the page turns each pixel into a point and spins the cloud so you can see the shape.</dd>
 <dt>What that gives you</dt><dd>A rough 3D read of one view: good enough to know a table is in front of a ball, to measure a room approximately, or to drive a slow approach. Not good enough to reconstruct an object for printing.</dd>
 <dt>What it cannot tell you</dt><dd>Absolute scale, without a known reference, and anything behind the first surface.</dd>
 </dl>
@@ -43,5 +57,190 @@ the proximity sensor answers with one number for a few dollars.</p>
 Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
 <a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
 </main>
+
+<script type="module">
+const el = (id) => document.getElementById(id);
+const depthCanvas = el("depth");
+const cloudCanvas = el("cloud");
+const dctx = depthCanvas.getContext("2d");
+const cctx = cloudCanvas.getContext("2d");
+const mb = (b) => (b / 1e6).toFixed(1) + " MB";
+
+let depthPipe = null;
+let points = [];
+let angle = 0;
+let spinning = false;
+
+function setStatus(text, warn) {
+  el("status").textContent = text;
+  el("status").classList.toggle("warn", Boolean(warn));
+}
+
+async function loadModel() {
+  if (depthPipe) return depthPipe;
+  setStatus("Loading transformers.js…");
+  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  env.allowLocalModels = false;
+  env.backends.onnx.wasm.numThreads = 1;
+  depthPipe = await pipeline("depth-estimation", "onnx-community/depth-anything-v2-small", {
+    dtype: "q8",
+    device: "wasm",
+    progress_callback: (p) => {
+      if (p.status === "progress" && p.file && p.total) {
+        setStatus(`Downloading ${p.file}: ${mb(p.loaded)} of ${mb(p.total)} (${Math.round((p.loaded / p.total) * 100)}%)…`);
+      }
+    }
+  });
+  return depthPipe;
+}
+
+function syntheticScene() {
+  const c = document.createElement("canvas");
+  c.width = 480;
+  c.height = 270;
+  const g = c.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, c.height);
+  sky.addColorStop(0, "#dbeafe");
+  sky.addColorStop(1, "#f8fafc");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#94a3b8";
+  g.fillRect(0, 170, c.width, 100);
+  g.fillStyle = "#64748b";
+  g.beginPath();
+  g.moveTo(60, 170);
+  g.lineTo(120, 90);
+  g.lineTo(180, 170);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "#475569";
+  g.fillRect(260, 120, 90, 50);
+  g.fillStyle = "#334155";
+  g.beginPath();
+  g.arc(390, 160, 26, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#f59e0b";
+  g.fillRect(200, 140, 30, 30);
+  return c;
+}
+
+async function run(source, label) {
+  try {
+    const pipe = await loadModel();
+    setStatus("Estimating depth…");
+    const started = performance.now();
+    const out = await pipe(source);
+    const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+
+    const tensor = out.predicted_depth;
+    const [, h, w] = tensor.dims;
+    const data = tensor.data;
+
+    const depthImage = out.depth;
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = w;
+    imageCanvas.height = h;
+    const imageCtx = imageCanvas.getContext("2d");
+    const imgData = imageCtx.createImageData(w, h);
+    const raw = depthImage.data;
+    const channels = depthImage.channels || 3;
+    for (let i = 0; i < w * h; i += 1) {
+      imgData.data[i * 4] = raw[i * channels];
+      imgData.data[i * 4 + 1] = raw[i * channels + 1];
+      imgData.data[i * 4 + 2] = raw[i * channels + 2];
+      imgData.data[i * 4 + 3] = 255;
+    }
+    imageCtx.putImageData(imgData, 0, 0);
+    dctx.clearRect(0, 0, depthCanvas.width, depthCanvas.height);
+    dctx.drawImage(imageCanvas, 0, 0, depthCanvas.width, depthCanvas.height);
+
+    points = [];
+    let min = Infinity;
+    let max = -Infinity;
+    for (let i = 0; i < w * h; i += 1) {
+      if (data[i] < min) min = data[i];
+      if (data[i] > max) max = data[i];
+    }
+    const step = Math.max(1, Math.round(Math.max(w, h) / 120));
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const i = y * w + x;
+        const d = (data[i] - min) / (max - min || 1);
+        points.push({
+          x: (x / w - 0.5) * 2,
+          y: (y / h - 0.5) * 2,
+          z: 1 - d,
+          r: raw[i * channels],
+          g: raw[i * channels + 1],
+          b: raw[i * channels + 2]
+        });
+      }
+    }
+    el("result").textContent = `${label}: ${w}×${h} depth in ${elapsed} s, ${points.length.toLocaleString()} points in the cloud.`;
+    setStatus("Done. The cloud below is rotating; the colour is the depth map's own palette.");
+    if (!spinning) {
+      spinning = true;
+      requestAnimationFrame(spin);
+    }
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+  }
+}
+
+function spin() {
+  if (!spinning) return;
+  angle += 0.012;
+  const W = cloudCanvas.width;
+  const H = cloudCanvas.height;
+  cctx.fillStyle = "#f1f5f9";
+  cctx.fillRect(0, 0, W, H);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const scale = Math.min(W, H) * 0.42;
+  const projected = points.map((p) => {
+    const rx = p.x * cos - p.z * sin;
+    const rz = p.x * sin + p.z * cos;
+    return {
+      sx: W / 2 + rx * scale,
+      sy: H / 2 + p.y * scale,
+      depth: rz,
+      size: Math.max(1, 3.2 - rz * 1.5),
+      r: p.r,
+      g: p.g,
+      b: p.b
+    };
+  });
+  projected.sort((a, b) => b.depth - a.depth);
+  for (const p of projected) {
+    cctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+    cctx.fillRect(p.sx, p.sy, p.size, p.size);
+  }
+  requestAnimationFrame(spin);
+}
+
+el("load").addEventListener("click", async () => {
+  el("load").disabled = true;
+  try {
+    await loadModel();
+    setStatus("Model ready. Pick a photo, or use the synthetic scene.");
+    el("sample").disabled = false;
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+    el("load").disabled = false;
+  }
+});
+
+el("sample").addEventListener("click", () => run(syntheticScene(), "synthetic scene"));
+
+el("file").addEventListener("change", async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => run(image, file.name);
+  image.onerror = () => setStatus("That file did not load as an image.", true);
+  image.src = url;
+});
+</script>
 </body>
 </html>
