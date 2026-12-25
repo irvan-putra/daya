@@ -145,6 +145,7 @@ async function start() {
   el("start").disabled = true;
   try {
     await loadModel();
+    await landmarker.setOptions({ runningMode: "VIDEO" });
     setStatus("Starting the camera…");
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
     video.srcObject = stream;
@@ -175,6 +176,7 @@ async function still(image) {
   try {
     await loadModel();
     setStatus("Running the landmarker on the photo…");
+    await landmarker.setOptions({ runningMode: "IMAGE" });
     const started = performance.now();
     const result = landmarker.detect(image);
     const hands = result.landmarks ? result.landmarks.length : 0;
