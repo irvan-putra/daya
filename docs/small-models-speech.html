@@ -101,7 +101,6 @@ Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js"></script>
 <script type="module">
 const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
 const WASM_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
@@ -189,7 +188,16 @@ async function cachedBlob(url, onProgress) {
   return blob;
 }
 
-function phonemize(text, espeakVoice) {
+const PHONEMIZE_MODULE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
+let piperModule = null;
+
+async function piperFactory() {
+  if (!piperModule) piperModule = await import(PHONEMIZE_MODULE);
+  return piperModule.createPiperPhonemize;
+}
+
+async function phonemize(text, espeakVoice) {
+  const createPiperPhonemize = await piperFactory();
   return new Promise((resolve, reject) => {
     let settled = false;
     const input = JSON.stringify([{ text: text.trim() }]);
