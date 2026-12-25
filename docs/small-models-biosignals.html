@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEG and EMG | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>EEG and EMG: tiny networks, no small pretrained model</h1>
+<p class="lede">Reading muscle and brain signals uses networks with a few thousand parameters. The networks are
+tiny; the hard part is the electrode, the person and the data, which is why nothing here is a download.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>EEGNet-class networks</dt><dd>A few thousand parameters, kilobytes on disk. They classify short windows of EEG into a handful of states.</dd>
+<dt>EMG gesture models</dt><dd>The same size class. Eight electrodes on a forearm can separate a few gestures with a network smaller than a single image.</dd>
+<dt>Pretrained</dt><dd>Nothing I could verify as a packaged, ready-to-run small model. The published work ships code and training scripts, not a file you can point a browser at.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why the model is not the hard part</h2>
+<p class="facts">Every signal in this modality is person-specific and session-specific: electrode placement
+shifts, skin impedance drifts, and the same person on a different day produces a different distribution. A
+pretrained model transfers badly, so the practical shape is a short calibration on the person in front of it,
+then a tiny classifier that runs on the device.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Nothing invasive, and probably nothing at all. The realistic use is a wearable paired to the
+ball: an EMG band that knows you clenched a fist, an EEG headband that knows you are drowsy. The ball consumes
+the label, not the signal, and the label costs a few bytes.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

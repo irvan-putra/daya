@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar and millimetre wave | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Radar and millimetre wave: no model, on purpose</h1>
+<p class="lede">A millimetre-wave radar can tell a breathing person from a still chair through a wall. It does
+that with signal processing, not with a neural network, and that is the honest answer for this modality.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>The sensor</dt><dd>A small mmWave module over SPI or UART. It returns range, Doppler and angle per detection, computed on the module.</dd>
+<dt>The model</dt><dd>No public pretrained small model I could verify. What ships in industry is a pipeline: range FFT, Doppler FFT, constant-false-alarm detection, then a tracker. All deterministic, all cheap.</dd>
+<dt>Where learning appears</dt><dd>Classification on top of the point cloud (person versus pet versus curtain), trained per installation because every room reflects differently.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why no model</h2>
+<p class="facts">Radar is a measurement, like the time-of-flight sensor on the
+<a href="small-models-proximity.html">proximity page</a>. The hard parts are the antenna, the filtering and the
+calibration. A network that replaced the signal chain would be slower, harder to certify and worse at the one
+thing the sensor is good at: exact numbers about motion.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Sense a person in the room without a camera and without a microphone, which is the
+privacy-preserving half of presence detection. The interesting small model is not in the radar; it is the
+classifier that turns "something is moving 2.4 metres away, slowly" into "someone is sitting down".</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

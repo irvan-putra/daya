@@ -298,6 +298,21 @@ seen running, and "no small model that works" where that is the truth.
 - [Proximity](https://vanipy.com/daya/small-models-proximity.html)
 - [Vision: a hand from the camera](https://vanipy.com/daya/small-models-vision.html)
 - [Sound effects](https://vanipy.com/daya/small-models-sfx.html)
+- [Wake word](https://vanipy.com/daya/small-models-wakeword.html)
+- [3D parsing](https://vanipy.com/daya/small-models-3d-parse.html)
+- [Time series](https://vanipy.com/daya/small-models-timeseries.html)
+- [Audio events](https://vanipy.com/daya/small-models-audio-events.html)
+- [Vision on video](https://vanipy.com/daya/small-models-vision-video.html)
+- [Motion: capture and generation](https://vanipy.com/daya/small-models-motion-gen.html)
+- [Image generation (nothing small works)](https://vanipy.com/daya/small-models-image-gen.html)
+- [Video generation (nothing small works)](https://vanipy.com/daya/small-models-video-gen.html)
+- [3D generation (nothing small works)](https://vanipy.com/daya/small-models-3d-gen.html)
+- [Music generation (nothing small works)](https://vanipy.com/daya/small-models-music.html)
+- [Game policies and world models](https://vanipy.com/daya/small-models-worlds.html)
+- [Thermal and infrared](https://vanipy.com/daya/small-models-thermal.html)
+- [Radar and millimetre wave](https://vanipy.com/daya/small-models-radar.html)
+- [EEG and EMG](https://vanipy.com/daya/small-models-biosignals.html)
+- [Tactile and haptics](https://vanipy.com/daya/small-models-tactile.html)
 
 ## Honest limits
 

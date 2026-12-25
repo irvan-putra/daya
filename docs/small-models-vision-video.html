@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video as video, not frames | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Vision on video: what actually uses time</h1>
+<p class="lede">Running a still-image model on every frame is not video understanding; it is 30 separate
+opinions per second. The small models that use time are trackers, optical flow, and streaming action models,
+and they are small enough for a phone.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>Tracking</dt><dd>ByteTrack and its relatives are MIT and add no model of their own: they associate the boxes a detector already produced, frame to frame, and that association is the memory. With a 6.5&nbsp;MB YOLOv8n in front, a phone can follow an object through a clip.</dd>
+<dt>Optical flow</dt><dd>RAFT-class flow models are a few megabytes and give per-pixel motion between two frames. Heavier than a tracker, far lighter than a video model.</dd>
+<dt>Streaming action recognition</dt><dd>MoViNet-class models take a short window of frames with a temporal convolution, so they see motion rather than a stack of stills. I did not verify a file size for one here, so no number is claimed.</dd>
+<dt>Video object segmentation</dt><dd>The heavier end: a model that follows one object's mask through a clip. Tens to hundreds of megabytes, laptop rather than phone.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>The honest split inside this modality</h2>
+<p class="facts">Reading video with small models works if you accept the frame-plus-state shape: a detector
+per frame, a tracker carrying identity, and optionally flow for motion. What does not exist small is a model
+that watches a clip and tells you what happened in it in words. That is a video-language model, and it is
+billions of parameters.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Follow a person walking past, notice a hand approaching across several frames rather than
+reacting to one, or tell a rolling ball from a thrown one. All of that is detector plus tracker plus the IMU,
+and the IMU is the cheap half: a phone's accelerometer already knows the difference between rolling and
+flying.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

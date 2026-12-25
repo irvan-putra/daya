@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tactile sensing and haptics | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Tactile sensing and haptics</h1>
+<p class="lede">A ball that is held should know how it is being held. That is a grid of pressure readings and a
+small classifier, and neither is a download.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>The sensor</dt><dd>Capacitive pads, force-sensitive resistors, or a camera-based tactile sensor (a gel surface with a camera behind it) for the research version.</dd>
+<dt>The model</dt><dd>Small convolutional networks over the pad grid, kilobytes to a couple of megabytes, trained on that surface. No pretrained file I could verify: every sensor has a different geometry and a different response curve.</dd>
+<dt>Haptics, the output side</dt><dd>Not a model at all: a vibration motor and a waveform. The interesting work is in the pattern, not the network.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why nothing is pretrained</h2>
+<p class="facts">A tactile model is a model of one physical object. Change the shell, the foam or the pad
+layout and the data is invalid. That is the opposite of vision, where a photograph of a hand looks the same on
+every phone.</p>
+</div>
+
+<div class="card">
+<h2>What it buys a companion ball</h2>
+<p class="facts">Three states are worth having: held gently, held tightly, and being squeezed in a pattern that
+means something (a stroke, a tap code). The first two are thresholds; the third is where a small trained
+classifier earns its place, and it is trained on the ball's own shell with a handful of people.</p>
+<p class="facts">The <a href="small-models-touch.html">touch page</a> shows the phone-side version of this,
+which is what you can try today: position always, pressure where the platform reports it.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

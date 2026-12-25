@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake word and voice activity | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Wake word: the smallest model in the set</h1>
+<p class="lede">A ball that listens all day needs a detector that costs almost nothing until it hears its name.
+This is the cheapest job in the whole set, and it is the one that makes the expensive models affordable.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>openWakeWord</dt><dd>Apache-2.0. The model file I checked is 854,246 B (854 kB) for a single wake phrase, and it runs on a CPU at a fraction of a core.</dd>
+<dt>Silero VAD</dt><dd>2,204,103 B, on the <a href="small-models-stt.html">speech-in page</a>. Not a wake word, but the gate in front of one: it decides whether there is speech at all.</dd>
+<dt>Proprietary options</dt><dd>Porcupine and similar are small and well engineered, and they come with a licence and often a per-device fee. That is a business decision, not a technical one.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>How it fits with the rest</h2>
+<p class="facts">Three stages, each smaller than the next is expensive: a 2.2&nbsp;MB gate asks "is anyone
+speaking", an 854&nbsp;kB wake word asks "was that my name", and only then does a 40.9&nbsp;MB recogniser run.
+That chain is how a battery-powered device listens for hours without a server, and it is the clearest example
+of why small models matter: they are the ones that decide when to spend.</p>
+</div>
+
+<div class="card">
+<h2>What it costs to be wrong</h2>
+<p class="facts">A wake word has a false-accept rate and a false-reject rate, and both are product decisions.
+Too eager and the ball answers the television; too shy and it ignores its owner. Neither number can be read
+off a model card; both have to be measured on the device, in the room, with the person who owns it.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

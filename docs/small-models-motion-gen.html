@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion capture and motion generation | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Motion: capturing it is small, generating it is not</h1>
+<p class="lede">Two jobs share the word. Reading a body's motion is a 5.8&nbsp;MB model that runs in real time
+on a phone. Generating a human motion from a sentence is a GPU job, and nothing small does it.</p>
+
+<div class="card">
+<h2>Capture: small and working</h2>
+<dl class="spec">
+<dt>MediaPipe pose (lite)</dt><dd>pose_landmarker_lite.task, 5,777,746 B (5.8 MB), Apache-2.0 per MediaPipe's model documentation. 33 body landmarks, real time, on the camera, in a phone browser.</dd>
+<dt>Hands</dt><dd>hand_landmarker.task, 7,819,105 B, 21 landmarks per hand, up to two hands. The <a href="small-models-vision.html">vision page</a> runs this one live.</dd>
+<dt>What it gives</dt><dd>Joint positions in the image plane, plus a rough depth. Enough to know a person is crouching, reaching or walking towards the ball.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Generation: nothing small</h2>
+<dl class="spec">
+<dt>Text to motion</dt><dd>The published human-motion diffusion models are hundreds of megabytes to gigabytes and need a GPU. I did not verify a specific checkpoint here, so this page claims no size, only the shape: it is a generative model and it is not a phone model.</dd>
+<dt>Why</dt><dd>Same reason as video generation: the output has to stay coherent over time, and that is what costs parameters.</dd>
+<dt>The small alternative</dt><dd>Procedural animation. A ball that wants to hop, roll or nuzzle does it with a curve and a physics step, not a network. That is what ships in toys, and it costs kilobytes.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Capture, not generation: notice a person sitting down, a hand reaching, a body turning away.
+The ball's own motion is a motor controller's job, and the interesting small model there is the one that
+learns this particular ball's gait from its own IMU, not a general motion generator.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

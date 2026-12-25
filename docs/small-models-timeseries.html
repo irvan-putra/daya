@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time series: the small model nobody demos | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Time series: the small model nobody demos</h1>
+<p class="lede">Forecasting is the quiet case where a 34&nbsp;MB model beats a spreadsheet and runs anywhere,
+and almost nobody shows it working. That makes it the best-value page in this set.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>Chronos T5 tiny</dt><dd>model.safetensors 33.6 MB, Apache-2.0. A small encoder-decoder that treats a series like a sentence and predicts the next tokens; it gives a distribution, not a single number.</dd>
+<dt>TimesFM 200M</dt><dd>814.3 MB checkpoint, Apache-2.0. Better at long horizons, and a laptop or GPU model rather than a phone one.</dd>
+<dt>What it costs to try</dt><dd>33.6 MB is smaller than one Piper voice, and the input is a column of numbers, so there is no audio, no camera and no permission dialog.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why it is a good fit for a small device</h2>
+<p class="facts">A forecast is a bounded read of a signal that already exists, which is the same shape as
+speech-in and depth. It also degrades gracefully: a bad forecast is visibly wrong on the next measurement,
+so the device can check itself without a human.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Predict when it is usually picked up, notice that a battery is draining faster than its own
+history says it should, or spot that a sensor has gone flat before it fails. None of those need 200 million
+parameters; the tiny model is already more than the job requires.</p>
+<p class="facts">Not yet on this page: a live demo. Chronos is not in the browser runtime this set uses
+(transformers.js), so it would need a separate path, and I would rather say that than fake a chart.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

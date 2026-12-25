@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game policies and world models | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Games and worlds: one is tiny, the other is enormous</h1>
+<p class="lede">A policy that plays one game is kilobytes. A model that generates a playable world is a
+research system. Both live under "games", and the distance between them is the whole point of this page.</p>
+
+<div class="card">
+<h2>Policies: small is normal</h2>
+<dl class="spec">
+<dt>Size</dt><dd>A trained policy for a specific game is kilobytes to a few megabytes. A small convolutional or MLP network is enough when the rules are fixed and the state is given to you.</dd>
+<dt>Where it runs</dt><dd>Anywhere, including a microcontroller. This is the one place in this set where "small model" means smaller than the code that loads it.</dd>
+<dt>The catch</dt><dd>One policy plays one game. It does not transfer, and training it needs the game's simulator, not just a download.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>World models: nothing small works</h2>
+<p class="facts">A world model generates the next frames of an environment in response to actions, well enough
+that you can play inside it. The published systems are large and run on server GPUs; the small research
+prototypes generate a few blurry frames of a toy environment. I did not verify a checkpoint size here, so this
+page claims the shape rather than a number: no world model runs on a phone today, and the honest small
+alternative is a hand-written simulator, which is deterministic and free.</p>
+</div>
+
+<div class="card">
+<h2>Where this touches Daya</h2>
+<p class="facts">A generated page with a rules engine is already a tiny world: a timer, a quiz and a todo list
+are deterministic environments with no model at all. The interesting small-model slot is a policy that plays
+the page, not a model that imagines it, and that is the roadmap item about page actions returning to the agent
+rather than a generation problem.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>
