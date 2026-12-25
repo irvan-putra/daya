@@ -15,9 +15,24 @@ phone is a 2.2&nbsp;MB voice-activity detector that listens constantly and wakes
 somebody speaks.</p>
 
 <div class="card">
-<h2>1. The gate: Silero VAD</h2>
-<p class="facts"><a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, 2.2&nbsp;MB, 16&nbsp;kHz, one 512-sample frame at a time, no network after the first load.
-The bar below is the model's own speech probability for each 32&nbsp;ms frame. It runs as soon as you start.</p>
+<h2>Run the whole chain on a clip, no microphone</h2>
+<p class="facts"><strong>Simulated input.</strong> This generates a sentence with Piper, the same voice the
+<a href="small-models-tts.html">speech-out page</a> uses, and pushes it through the same gate and the same
+recogniser as the live path below. It proves the model and the code path; it does not prove the microphone on
+your device, which is the one step only a phone can close.</p>
+<p><button id="simulate">Simulate: Piper clip → gate → Whisper</button></p>
+<p class="status" id="sim-status">Idle. First run downloads a 63.2&nbsp;MB voice, then 40.9&nbsp;MB of
+recogniser.</p>
+<div class="bar"><span id="sim-bar"></span></div>
+<p class="facts" id="sim-log"></p>
+<pre id="sim-out" hidden></pre>
+</div>
+
+<div class="card">
+<h2>1. The gate: Silero VAD, on a live microphone</h2>
+<p class="facts"><a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, 2.2&nbsp;MB, 16&nbsp;kHz, one
+512-sample frame at a time, no network after the first load. The bar below is the model's own speech
+probability for each 32&nbsp;ms frame.</p>
 <p>
 <button id="listen">Listen</button>
 <button id="stop" class="secondary" disabled>Stop</button>
@@ -29,9 +44,10 @@ The bar below is the model's own speech probability for each 32&nbsp;ms frame. I
 
 <div class="card">
 <h2>2. The recogniser: Whisper tiny</h2>
-<p class="facts"><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a>: 39&nbsp;M parameters, 40.9&nbsp;MB quantised, <a href="https://github.com/openai/whisper/blob/main/LICENSE">MIT</a>, multilingual. It loads only after the gate
-has heard speech, so opening this page does not download it. Expect short phrases: at tiny size it is a
-wake-word-grade recogniser, not dictation.</p>
+<p class="facts"><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a>: 39&nbsp;M parameters,
+40.9&nbsp;MB quantised, <a href="https://github.com/openai/whisper/blob/main/LICENSE">MIT</a>, multilingual. It
+loads only after the gate has heard speech, so opening this page does not download it. Expect short phrases:
+at tiny size it is a wake-word-grade recogniser, not dictation.</p>
 <p class="status" id="asr-status">Idle.</p>
 <pre id="asr-out" hidden></pre>
 </div>
@@ -42,7 +58,7 @@ wake-word-grade recogniser, not dictation.</p>
 <dt>Gate</dt><dd>2,204,103 B, <a href="https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/data/silero_vad.onnx">silero_vad.onnx</a>, <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>. The repository's code is <a href="https://github.com/snakers4/silero-vad/blob/master/LICENSE">MIT</a>; its own README labels the model downloads CC BY-NC 4.0, so treat the weights as non-commercial.</dd>
 <dt>Recogniser</dt><dd><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a>, 40.9 MB quantised, <a href="https://github.com/openai/whisper/blob/main/LICENSE">MIT</a>.</dd>
 <dt>Runtime</dt><dd><a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a> for the gate, <a href="https://github.com/huggingface/transformers.js">transformers.js</a> for the recogniser.</dd>
-<dt>What is not downloaded</dt><dd>Nothing until you press Listen; the recogniser waits for the first speech.</dd>
+<dt>The simulated clip</dt><dd>A Piper voice, 63.2 MB, downloaded only when you press the simulate button.</dd>
 </dl>
 </div>
 
@@ -63,6 +79,14 @@ Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
 <script type="module">
 const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
 const VAD_URL = "https://raw.githubusercontent.com/snakers4/silero-vad/master/src/silero_vad/data/silero_vad.onnx";
+const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+const WASM_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+const PHONEMIZE_MODULE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
+const PIPER_VOICE = {
+  id: "id_ID-news_tts-medium",
+  path: "id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx",
+  text: "Halo, ini suara dari model kecil yang berjalan di dalam halaman ini. Tidak ada layanan yang dipanggil."
+};
 const CACHE = "daya-small-models-v1";
 const el = (id) => document.getElementById(id);
 
@@ -88,15 +112,15 @@ async function cachedBlob(url, onProgress) {
   return blob;
 }
 
+/* ---------- the gate ---------- */
+
 let vadSession = null;
 let vadState = null;
 
-async function loadVad() {
+async function loadVad(statusNode) {
   if (vadSession) return vadSession;
-  el("vad-status").textContent = "Downloading the gate (2.2 MB)…";
-  const blob = await cachedBlob(VAD_URL, (size) => {
-    el("vad-status").textContent = `Gate downloaded (${(size / 1e6).toFixed(1)} MB).`;
-  });
+  if (statusNode) statusNode.textContent = "Downloading the gate (2.2 MB)…";
+  const blob = await cachedBlob(VAD_URL);
   const rt = getOrt();
   vadSession = await rt.InferenceSession.create(await blob.arrayBuffer());
   return vadSession;
@@ -106,6 +130,201 @@ function resetState() {
   vadState = new Float32Array(2 * 1 * 128);
 }
 
+async function gateFrame(frame) {
+  const rt = getOrt();
+  const out = await vadSession.run({
+    input: new rt.Tensor("float32", frame, [1, 512]),
+    state: new rt.Tensor("float32", vadState, [2, 1, 128]),
+    sr: new rt.Tensor("int64", BigInt64Array.from([16000n]))
+  });
+  vadState = out.stateN.data;
+  return out.output.data[0];
+}
+
+/* ---------- the recogniser ---------- */
+
+let asr = null;
+async function loadAsr(statusNode) {
+  if (asr) return asr;
+  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  env.allowLocalModels = false;
+  env.backends.onnx.wasm.numThreads = 1;
+  asr = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny", {
+    dtype: "q8",
+    device: "wasm",
+    progress_callback: (p) => {
+      if (statusNode && p.status === "progress" && p.file && p.total) {
+        statusNode.textContent = `Downloading ${p.file}: ${(p.loaded / 1e6).toFixed(1)} of ${(p.total / 1e6).toFixed(1)} MB…`;
+      }
+    }
+  });
+  return asr;
+}
+
+async function transcribe(samples, statusNode, outNode) {
+  const model = await loadAsr(statusNode);
+  statusNode.textContent = "Transcribing on one thread…";
+  const started = performance.now();
+  const result = await model(samples, { task: "transcribe" });
+  const text = (result.text || "").trim();
+  outNode.textContent = text || "(nothing recognised)";
+  outNode.hidden = false;
+  const seconds = samples.length / 16000;
+  statusNode.textContent = `${seconds.toFixed(1)} s of audio in ${((performance.now() - started) / 1000).toFixed(1)} s of compute.`;
+  return text;
+}
+
+/* ---------- simulated input: a Piper clip through the same chain ---------- */
+
+let piperModule = null;
+async function phonemize(text, espeakVoice) {
+  if (!piperModule) piperModule = await import(PHONEMIZE_MODULE);
+  const factory = piperModule.createPiperPhonemize;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const mod = factory({
+      print: (line) => {
+        if (settled) return;
+        settled = true;
+        try {
+          resolve(JSON.parse(line).phoneme_ids);
+        } catch (err) {
+          reject(err);
+        }
+      },
+      printErr: (line) => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(String(line)));
+      },
+      locateFile: (file) =>
+        file.endsWith(".wasm") ? `${WASM_BASE}.wasm` : file.endsWith(".data") ? `${WASM_BASE}.data` : file
+    });
+    Promise.resolve(mod)
+      .then((instance) =>
+        instance.callMain([
+          "-l",
+          espeakVoice,
+          "--input",
+          JSON.stringify([{ text: text.trim() }]),
+          "--espeak_data",
+          "/espeak-ng-data"
+        ])
+      )
+      .catch((err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      });
+  });
+}
+
+let piperSession = null;
+
+async function piperClip(statusNode) {
+  const config = JSON.parse(await (await cachedBlob(HF + PIPER_VOICE.path + ".json")).text());
+  statusNode.textContent = "Downloading the Piper voice (63.2 MB, once)…";
+  const voiceBlob = await cachedBlob(HF + PIPER_VOICE.path);
+  statusNode.textContent = "Phonemes…";
+  const ids = await phonemize(PIPER_VOICE.text, config.espeak.voice);
+  const rt = getOrt();
+  if (!piperSession) {
+    statusNode.textContent = "Building the voice network…";
+    piperSession = await rt.InferenceSession.create(await voiceBlob.arrayBuffer());
+  }
+  const length = ids.length;
+  const feeds = {
+    input: new rt.Tensor("int64", BigInt64Array.from(ids.map((n) => BigInt(n))), [1, length]),
+    input_lengths: new rt.Tensor("int64", BigInt64Array.from([BigInt(length)])),
+    scales: new rt.Tensor(
+      "float32",
+      Float32Array.from([
+        config.inference.noise_scale,
+        config.inference.length_scale,
+        config.inference.noise_w
+      ])
+    )
+  };
+  if (config.speaker_id_map && Object.keys(config.speaker_id_map).length) {
+    feeds.sid = new rt.Tensor("int64", BigInt64Array.from([0n]));
+  }
+  const out = await piperSession.run(feeds);
+  const samples = out.output.data;
+  const rate = config.audio.sample_rate;
+  return { samples, rate };
+}
+
+function resampleTo16k(samples, rate) {
+  if (rate === 16000) return samples;
+  const ratio = rate / 16000;
+  const length = Math.floor(samples.length / ratio);
+  const out = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(samples.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = start; j < end; j += 1) sum += samples[j];
+    out[i] = end > start ? sum / (end - start) : 0;
+  }
+  return out;
+}
+
+el("simulate").addEventListener("click", async () => {
+  const status = el("sim-status");
+  const log = el("sim-log");
+  const out = el("sim-out");
+  el("simulate").disabled = true;
+  out.hidden = true;
+  try {
+    const { samples, rate } = await piperClip(status);
+    const seconds = (samples.length / rate).toFixed(2);
+    log.textContent = `Piper produced ${seconds} s at ${rate} Hz. Now the gate reads it, 32 ms at a time.`;
+
+    await loadVad(status);
+    resetState();
+    const audio16k = resampleTo16k(samples, rate);
+    const frames = Math.floor(audio16k.length / 512);
+    const kept = [];
+    let speechFrames = 0;
+    let started = false;
+    let startedAt = 0;
+    let endedAt = 0;
+    let peak = 0;
+
+    for (let f = 0; f < frames; f += 1) {
+      const frame = audio16k.subarray(f * 512, f * 512 + 512);
+      const prob = await gateFrame(frame);
+      if (prob > peak) peak = prob;
+      el("sim-bar").style.width = `${Math.round(prob * 100)}%`;
+      if (prob > 0.5) {
+        if (!started) {
+          started = true;
+          startedAt = f;
+        }
+        speechFrames += 1;
+      } else if (started && endedAt === 0 && speechFrames > 3) {
+        endedAt = f;
+      }
+      if (started) kept.push(...frame);
+    }
+
+    log.textContent = `Gate: speech from frame ${startedAt} to ${endedAt || frames} of ${frames}, peak probability ${peak.toFixed(2)}, ${(speechFrames * 512 / 16000).toFixed(2)} s over the threshold. The recogniser gets only the part after the gate opened.`;
+
+    const captured = new Float32Array(kept);
+    status.textContent = "Handing the gated audio to Whisper…";
+    await transcribe(captured, status, out);
+    status.textContent += " (simulated input: the microphone was not involved.)";
+  } catch (err) {
+    status.textContent = `Failed: ${err.message || err}`;
+    status.classList.add("warn");
+  } finally {
+    el("simulate").disabled = false;
+  }
+});
+
+/* ---------- live microphone path ---------- */
+
 let audioCtx = null;
 let stream = null;
 let processor = null;
@@ -113,11 +332,12 @@ let speaking = false;
 let speechFrames = 0;
 let silenceFrames = 0;
 const speechBuffer = [];
+let frameBusy = false;
 
 async function listen() {
   el("listen").disabled = true;
   try {
-    await loadVad();
+    await loadVad(el("vad-status"));
     resetState();
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     audioCtx = new AudioContext({ sampleRate: 16000 });
@@ -140,48 +360,37 @@ async function listen() {
   }
 }
 
-let frameBusy = false;
 async function onAudio(event) {
   if (frameBusy || !vadSession) return;
   frameBusy = true;
   try {
-    await runFrame(event.inputBuffer.getChannelData(0).slice(0, 512));
+    const frame = event.inputBuffer.getChannelData(0).slice(0, 512);
+    const prob = await gateFrame(frame);
+    el("bar").style.width = `${Math.round(prob * 100)}%`;
+    if (prob > 0.5) {
+      speechFrames += 1;
+      silenceFrames = 0;
+      speechBuffer.push(frame);
+      if (!speaking && speechFrames >= 3) {
+        speaking = true;
+        el("vad-log").textContent = "Speech started; buffering it for the recogniser.";
+      }
+    } else if (speaking) {
+      silenceFrames += 1;
+      speechBuffer.push(frame);
+      if (silenceFrames > 30) {
+        speaking = false;
+        const captured = speechBuffer.splice(0);
+        el("vad-log").textContent = `Speech ended after ${((captured.length * 512) / 16000).toFixed(1)} s; handing it to Whisper.`;
+        const flat = new Float32Array(captured.length * 512);
+        captured.forEach((f, i) => flat.set(f, i * 512));
+        transcribe(flat, el("asr-status"), el("asr-out"));
+      }
+    } else {
+      speechFrames = 0;
+    }
   } finally {
     frameBusy = false;
-  }
-}
-
-async function runFrame(frame) {
-  const rt = getOrt();
-  const feeds = {
-    input: new rt.Tensor("float32", frame, [1, 512]),
-    state: new rt.Tensor("float32", vadState, [2, 1, 128]),
-    sr: new rt.Tensor("int64", BigInt64Array.from([16000n]))
-  };
-  const out = await vadSession.run(feeds);
-  vadState = out.stateN.data;
-  const prob = out.output.data[0];
-  el("bar").style.width = `${Math.round(prob * 100)}%`;
-
-  if (prob > 0.5) {
-    speechFrames += 1;
-    silenceFrames = 0;
-    speechBuffer.push(frame);
-    if (!speaking && speechFrames >= 3) {
-      speaking = true;
-      el("vad-log").textContent = "Speech started; buffering it for the recogniser.";
-    }
-  } else if (speaking) {
-    silenceFrames += 1;
-    speechBuffer.push(frame);
-    if (silenceFrames > 30) {
-      speaking = false;
-      const captured = speechBuffer.splice(0);
-      el("vad-log").textContent = `Speech ended after ${(captured.length * 512 / 16000).toFixed(1)} s; handing it to Whisper.`;
-      transcribe(captured);
-    }
-  } else {
-    speechFrames = 0;
   }
 }
 
@@ -196,48 +405,6 @@ function stopListening() {
   el("listen").disabled = false;
   el("bar").style.width = "0";
   el("vad-status").textContent = "Stopped.";
-}
-
-let asr = null;
-async function loadAsr() {
-  if (asr) return asr;
-  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
-  env.allowLocalModels = false;
-  env.backends.onnx.wasm.numThreads = 1;
-  asr = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny", {
-    dtype: "q8",
-    device: "wasm",
-    progress_callback: (p) => {
-      if (p.status === "progress" && p.file && p.total) {
-        el("asr-status").textContent = `Downloading ${p.file}: ${(p.loaded / 1e6).toFixed(1)} of ${(p.total / 1e6).toFixed(1)} MB…`;
-      }
-    }
-  });
-  return asr;
-}
-
-async function transcribe(frames) {
-  const out = el("asr-out");
-  out.hidden = true;
-  try {
-    const total = frames.reduce((n, f) => n + f.length, 0);
-    const audio = new Float32Array(total);
-    let offset = 0;
-    for (const f of frames) {
-      audio.set(f, offset);
-      offset += f.length;
-    }
-    const model = await loadAsr();
-    el("asr-status").textContent = "Transcribing on one thread…";
-    const started = performance.now();
-    const result = await model(audio, { task: "transcribe" });
-    out.textContent = (result.text || "").trim() || "(nothing recognised)";
-    out.hidden = false;
-    el("asr-status").textContent = `${(total / 16000).toFixed(1)} s of audio in ${((performance.now() - started) / 1000).toFixed(1)} s of compute.`;
-  } catch (err) {
-    el("asr-status").textContent = `Failed: ${err.message || err}`;
-    el("asr-status").classList.add("warn");
-  }
 }
 
 el("listen").addEventListener("click", listen);
