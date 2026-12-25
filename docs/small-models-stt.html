@@ -67,13 +67,13 @@ const CACHE = "daya-small-models-v1";
 const el = (id) => document.getElementById(id);
 
 let ortReady = false;
-function ort() {
+function getOrt() {
   if (!ortReady) {
-    ort.env.wasm.wasmPaths = ORT_URL;
-    ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.wasmPaths = ORT_URL;
+    window.ort.env.wasm.numThreads = 1;
     ortReady = true;
   }
-  return ort;
+  return window.ort;
 }
 
 async function cachedBlob(url, onProgress) {
@@ -97,7 +97,7 @@ async function loadVad() {
   const blob = await cachedBlob(VAD_URL, (size) => {
     el("vad-status").textContent = `Gate downloaded (${(size / 1e6).toFixed(1)} MB).`;
   });
-  const rt = ort();
+  const rt = getOrt();
   vadSession = await rt.InferenceSession.create(await blob.arrayBuffer());
   return vadSession;
 }
@@ -152,7 +152,7 @@ async function onAudio(event) {
 }
 
 async function runFrame(frame) {
-  const rt = ort();
+  const rt = getOrt();
   const feeds = {
     input: new rt.Tensor("float32", frame, [1, 512]),
     state: new rt.Tensor("float32", vadState, [2, 1, 128]),
