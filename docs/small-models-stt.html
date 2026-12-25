@@ -16,7 +16,7 @@ somebody speaks.</p>
 
 <div class="card">
 <h2>1. The gate: Silero VAD</h2>
-<p class="facts">2.2&nbsp;MB, 16&nbsp;kHz, one 512-sample frame at a time, no network after the first load.
+<p class="facts"><a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, 2.2&nbsp;MB, 16&nbsp;kHz, one 512-sample frame at a time, no network after the first load.
 The bar below is the model's own speech probability for each 32&nbsp;ms frame. It runs as soon as you start.</p>
 <p>
 <button id="listen">Listen</button>
@@ -29,7 +29,7 @@ The bar below is the model's own speech probability for each 32&nbsp;ms frame. I
 
 <div class="card">
 <h2>2. The recogniser: Whisper tiny</h2>
-<p class="facts">39&nbsp;M parameters, 40.9&nbsp;MB quantised, MIT, multilingual. It loads only after the gate
+<p class="facts"><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a>: 39&nbsp;M parameters, 40.9&nbsp;MB quantised, <a href="https://github.com/openai/whisper/blob/main/LICENSE">MIT</a>, multilingual. It loads only after the gate
 has heard speech, so opening this page does not download it. Expect short phrases: at tiny size it is a
 wake-word-grade recogniser, not dictation.</p>
 <p class="status" id="asr-status">Idle.</p>
@@ -39,9 +39,9 @@ wake-word-grade recogniser, not dictation.</p>
 <div class="card">
 <h2>What it costs</h2>
 <dl class="spec">
-<dt>Gate</dt><dd>2,204,103 B, silero_vad.onnx. The repository's code is MIT; its own README labels the model downloads CC BY-NC 4.0, so treat the weights as non-commercial.</dd>
-<dt>Recogniser</dt><dd>40.9 MB quantised, MIT.</dd>
-<dt>Runtime</dt><dd>onnxruntime-web for the gate, transformers.js for the recogniser.</dd>
+<dt>Gate</dt><dd>2,204,103 B, <a href="https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/data/silero_vad.onnx">silero_vad.onnx</a>, <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>. The repository's code is <a href="https://github.com/snakers4/silero-vad/blob/master/LICENSE">MIT</a>; its own README labels the model downloads CC BY-NC 4.0, so treat the weights as non-commercial.</dd>
+<dt>Recogniser</dt><dd><a href="https://huggingface.co/openai/whisper-tiny">Whisper tiny</a>, 40.9 MB quantised, <a href="https://github.com/openai/whisper/blob/main/LICENSE">MIT</a>.</dd>
+<dt>Runtime</dt><dd><a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a> for the gate, <a href="https://github.com/huggingface/transformers.js">transformers.js</a> for the recogniser.</dd>
 <dt>What is not downloaded</dt><dd>Nothing until you press Listen; the recogniser waits for the first speech.</dd>
 </dl>
 </div>

@@ -17,7 +17,7 @@ and they are small enough for a phone.</p>
 <div class="card">
 <h2>What exists</h2>
 <dl class="spec">
-<dt>Tracking</dt><dd>ByteTrack and its relatives are MIT and add no model of their own: they associate the boxes a detector already produced, frame to frame, and that association is the memory. With a 6.5&nbsp;MB YOLOv8n in front, a phone can follow an object through a clip.</dd>
+<dt>Tracking</dt><dd><a href="https://github.com/ifzhang/ByteTrack">ByteTrack</a> and its relatives are <a href="https://github.com/ifzhang/ByteTrack/blob/main/LICENSE">MIT</a> and add no model of their own: they associate the boxes a detector already produced, frame to frame, and that association is the memory. With a 6.5&nbsp;MB <a href="https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt">YOLOv8n</a> in front, a phone can follow an object through a clip.</dd>
 <dt>Optical flow</dt><dd>RAFT-class flow models are a few megabytes and give per-pixel motion between two frames. Heavier than a tracker, far lighter than a video model.</dd>
 <dt>Streaming action recognition</dt><dd>MoViNet-class models take a short window of frames with a temporal convolution, so they see motion rather than a stack of stills. I did not verify a file size for one here, so no number is claimed.</dd>
 <dt>Video object segmentation</dt><dd>The heavier end: a model that follows one object's mask through a clip. Tens to hundreds of megabytes, laptop rather than phone.</dd>
