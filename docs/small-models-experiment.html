@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a small-model table would take on a cheap phone | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>What a small-model table would take on a cheap phone</h1>
+<p class="lede">Irvan asked on 25 December 2026 what the machine-measurable half of an arena table would cost to
+run on his own phones. This is that plan: the models, the inputs, the numbers to write down, the phones, the work
+and the cash. It extends the cost table on <a href="https://vanipy.com/kaji/arena-landscape/">the arena
+landscape</a> and does not repeat it. The preference half stays out, and the page says so at the end.</p>
+
+<div class="card">
+<h2>Do you have to pay for AI services?</h2>
+<p>People ask Irvan this, so the page opens with the answer its numbers support. No, not for this kind of AI. Eight
+models, about 160 MB of weights, run on a second-hand phone that costs Rp 1.18 to 1.48 million. No account, no API
+key, no monthly bill, and nothing sent anywhere: the models download once and run on the phone.</p>
+<p>What you give up is not the ability to run it. It is open-ended quality: a small model hears a sentence, finds
+a hand, counts objects or forecasts a line of numbers, and does it on the device. It does not write an essay,
+answer a question about the world, or hold a conversation. The bill for that is what the big services charge, and
+nothing here pretends otherwise.</p>
+<p>Two things to be honest about. None of these eight weights needs an account or a licence to accept before it
+downloads: they come from public downloads, and that is one reason this set and not another. Some popular weights
+are gated instead, which <a href="https://huggingface.co/docs/hub/models-gated">Hugging Face's own documentation</a>
+describes as an access request that shares your username and email with the model's authors before the files are
+handed over; none of the eight here is gated. And three of the eight carry a licence that limits what you may do
+with them, even though
+nothing stops you running them: YOLOv8n is AGPL-3.0, Silero VAD's model files are labelled CC BY-NC 4.0, and the
+Indonesian Piper voice is trained on a CC BY-NC-SA 4.0 dataset. Fine for a demo and for your own phone; not
+automatically fine for something you ship.</p>
+</div>
+
+<div class="card">
+<h2>What it measures</h2>
+<p>Run the same models on the same inputs on a named phone, and write down what a machine can check: how many
+words were wrong, how far a keypoint landed from where it should, how fast a run finished, how much memory it
+took, how big the file is, and how much the phone slowed down after ten minutes. No votes, no judges, no model
+asked to grade another model.</p>
+<p>What it proves is that these models run on that phone, at that speed and that size, and how accurate each one
+is on that input. What it does not prove is that anyone likes the output. That is the other half.</p>
+</div>
+
+<div class="card">
+<h2>Which models, and why these eight</h2>
+<p>The set is every model in this small-models set that already fits a phone, plus the one nobody demos.</p>
+<dl class="spec">
+<dt>Speech out</dt><dd>Piper, one voice file at 63.2 MB, plus the phonemiser and runtime this page already
+fetches.</dd>
+<dt>Speech in</dt><dd>Whisper tiny, 40.9 MB quantised, and Silero VAD at 2,204,103 B in front of it.</dd>
+<dt>Wake word</dt><dd>openWakeWord's single-phrase model, 854,246 B.</dd>
+<dt>Vision</dt><dd>MediaPipe hand landmarker at 7,819,105 B and pose landmarker lite at 5,777,746 B, plus
+YOLOv8n at 6,549,796 B.</dd>
+<dt>Time series</dt><dd>Chronos T5 tiny at 33.6 MB. It is the only small model here that forecasts rather than
+sees or hears, and it has no demo anywhere.</dd>
+</dl>
+<p>That is eight models and about 160 MB of weights. They are enough to be worth doing because they are the
+whole population of phone-sized models in this set, not a sample of it: the models that do not fit are named
+below, so the table is a census of what a phone can run today rather than a list of favourites.</p>
+<p>The ones that do not fit, and stay out with the reason: image generation at 1,063.2 MB for the smallest
+working model, music at 1,676.8 to 2,364.4 MB, 3D generation at 1,677.2 MB, audio events at 346.4 MB, and video
+generation at 17,573.8 MB. Each of those is a page that says nothing small works, and a phone row for them would
+be a row of "did not fit".</p>
+</div>
+
+<div class="card">
+<h2>Which numbers, and what each one tells you</h2>
+<dl class="spec">
+<dt>Word error rate</dt><dd>Whisper's transcription against a transcript you already have, as a percentage of
+words wrong. It says whether the recogniser is usable, not whether it sounds good.</dd>
+<dt>Keypoint error</dt><dd>The distance between a predicted joint and the hand-labelled one, in pixels and as a
+fraction of hand size. It says whether the model finds the hand, and how far off it is when it does.</dd>
+<dt>Detection count and misses</dt><dd>How many of the objects you placed in the frame YOLOv8n found, and how
+many it invented. It says whether the detector is usable for counting.</dd>
+<dt>Forecast error</dt><dd>Mean absolute error and a scaled error against the last value, on held-out windows.
+It says whether the forecast beats repeating yesterday, which is the only baseline that matters.</dd>
+<dt>Speed</dt><dd>Runs per second, and time to the first output. A voice that takes four seconds to start is
+not a voice.</dd>
+<dt>Memory</dt><dd>Peak memory the app held while the model ran. This is the number that decides whether the
+next model fits at all.</dd>
+<dt>Size on disk</dt><dd>The model file plus its runtime, which is what the download costs and what the models
+screen has to give back.</dd>
+<dt>Battery and heat</dt><dd>Battery percentage lost over 100 runs, and runs per second in the first minute
+against the tenth. A model that is fast cold and slow hot is a model that will feel slow in use.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>The inputs, and their licence</h2>
+<p>One fixed set, recorded once, used by every model on every phone:</p>
+<dl class="spec">
+<dt>Speech</dt><dd>30 clips of about ten seconds, read from a public-domain text. You read the same lines every
+time, so the transcript is the ground truth and nothing has to be licensed.</dd>
+<dt>Photos</dt><dd>30 photos of your own hands, objects and a room, taken once in daylight, with 21 keypoints
+per hand marked by hand. That is about an hour of marking for 30 photos.</dd>
+<dt>Motion</dt><dd>30 minutes of a recorded accelerometer trace, replayed into the same thresholds the motion
+page uses.</dd>
+<dt>Time series</dt><dd>100 windows cut from public data, or from a series you already have. A few thousand
+numbers is a few hundred kilobytes.</dd>
+</dl>
+<p>All of it is yours, so there is nothing to clear: your recordings, your photos, your text from a
+public-domain book. The whole set is under 200 MB, and it lives in the repository next to the runner so the
+same inputs go into every run.</p>
+</div>
+
+<div class="card">
+<h2>The three phones, and what they cost</h2>
+<p>Three classes, because the cheap end is where the table says something nobody knows. Flagship numbers are
+easy to find; a floor phone's numbers are not published anywhere.</p>
+<table>
+<caption>Second-hand prices read on 25 December 2026, and the dollar figure at Rp 18,430 to $1, the rate on 23
+December 2026.</caption>
+<thead>
+<tr><th>Class</th><th>Phone</th><th>What it is</th><th>Used, Rupiah</th><th>Used, dollars</th></tr>
+</thead>
+<tbody>
+<tr><td>Floor</td><td>Galaxy A05, 4/128</td><td>6.7-inch screen, 5,000 mAh, 4 GB of memory, Android</td><td>Rp 1.18 to 1.48 million</td><td>$64 to $80</td></tr>
+<tr><td>Mid</td><td>Galaxy A24, 8/128</td><td>Helio G99, 6.5-inch AMOLED, 5,000 mAh, 6 to 8 GB</td><td>Rp 1.5 to 2.5 million, most listings Rp 1.9 to 2.5 million</td><td>$81 to $137</td></tr>
+<tr><td>Ceiling</td><td>iPhone 17 Pro Max, 256 GB</td><td>6.9-inch OLED, A19 Pro, 12 GB</td><td>Rp 20 to 22.5 million</td><td>$1,085 to $1,221</td></tr>
+</tbody>
+</table>
+<p>The gap between the floor and the ceiling is the finding, not any single number: the same eight models run on
+phones that cost Rp 1.2 million and on a phone that costs twenty times that, and no leaderboard anywhere says
+which phone a number came from. A model that scores well on the ceiling and crawls on the floor is a model that
+will disappoint most people who try it.</p>
+<p>On the iPhone the same pages run, but not the same way, and each row says which: Safari runs its own
+JavaScript engine rather than the WebView's, WebGPU support differs, motion needs a permission prompt, and memory
+has to be read through a different call. Any model that needs something Safari does not have is marked "did not
+run" with the reason, rather than left out of the table.</p>
+</div>
+
+<div class="card">
+<h2>The harness, and how it survives a model update</h2>
+<p>Three pieces, all small:</p>
+<dl class="spec">
+<dt>A manifest</dt><dd>One file listing each model: name, version, file hash, size, licence, and the page that
+uses it. Nothing runs that is not in the manifest.</dd>
+<dt>A runner page</dt><dd>One page that loads a model from the manifest, runs the fixed inputs, and writes the
+numbers as JSON: word error, keypoint error, runs per second, time to first output, peak memory, battery lost,
+runs per second cold and hot. One runner serves every model; the model-specific part is a small adapter per
+modality.</dd>
+<dt>A bridge</dt><dd>For memory and battery, a few lines on the Android side of the app that hand the page the
+numbers it cannot read itself. On iOS the same idea with its own call.</dd>
+</dl>
+<p>Three to five days for a first pass, and most of it is the adapters rather than the runner. It survives a
+model update because results are keyed by the file hash: a new version is a new row next to the old one, and the
+old table stays readable. That is the difference between a table and a screenshot.</p>
+</div>
+
+<div class="card">
+<h2>The cash</h2>
+<p><b>Free, on hardware already here:</b> the A24, the laptop, your own recordings and photos, the
+public-domain text, the runner, the hosting (a page in this repository). No cloud, no API key, no per-run
+charge.</p>
+<p><b>A charge you would approve:</b> the floor phone, Rp 1.18 to 1.48 million (about $64 to $80), if you do not
+already have a worse phone to hand; a memory card if storage is tight, about Rp 100,000 to Rp 200,000. The
+iPhone is not a purchase: it is the ceiling only if you already have one, otherwise the ceiling is "not
+measured" and the page says so.</p>
+<p>There is no fourth line. The measurable half does not need a GPU, a server or a subscription.</p>
+</div>
+
+<div class="card">
+<h2>The first week</h2>
+<dl class="spec">
+<dt>Day 1</dt><dd>The manifest and the runner skeleton, with one model wired end to end: Whisper tiny, because
+speech is the easiest to score and the inputs are quick to record.</dd>
+<dt>Day 2</dt><dd>Record the fixed inputs and mark the 30 photos. Run speech on the A24.</dd>
+<dt>Day 3</dt><dd>Vision: hand, pose and YOLO, with the keypoint and detection numbers.</dd>
+<dt>Day 4</dt><dd>Time series and wake word, and the heat and battery runs, which take the longest because they
+run for ten minutes each.</dd>
+<dt>Day 5</dt><dd>Run the whole set on the floor phone and, if there is one, the iPhone. Publish the table with
+the phone names and the date.</dd>
+</dl>
+<p>The smallest version that still produces a table nobody has: four models, two modalities, one phone, one
+afternoon. Whisper tiny's word error, the hand landmarker's keypoint error, YOLOv8n's detection count, and
+Piper's time to first sound, each with speed, memory and size beside it. Nobody publishes small models measured
+on a named cheap phone like that; the nearest thing is a vendor's claim on a flagship.</p>
+</div>
+
+<div class="card">
+<h2>What this cannot say</h2>
+<p>It cannot say which model is better. It cannot say whether a voice sounds natural, whether an image looks
+right, or whether an answer is pleasant to read: that is preference, and preference needs people voting, which
+is the other half of the arena table and the part that costs a hundred hours per modality.</p>
+<p>It also cannot say what happens on a phone it did not run on. Three phones are three rows, not a model of
+every phone, and the page will name them rather than average them.</p>
+</div>
+
+<footer>
+<p>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.</p>
+</footer>
+</main>
+</body>
+</html>
