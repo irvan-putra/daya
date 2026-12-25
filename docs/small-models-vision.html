@@ -82,14 +82,15 @@ async function loadModel() {
   setStatus("Loading the runtime (13.8 MB) and the model (7.8 MB)…");
   const vision = await import(`${VISION}/+esm`);
   const fileset = await vision.FilesetResolver.forVisionTasks(`${VISION}/wasm`);
+  const wanted = new URLSearchParams(location.search).has("cpu") ? "CPU" : "GPU";
   try {
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+      baseOptions: { modelAssetPath: MODEL, delegate: wanted },
       runningMode: "VIDEO",
       numHands: 2
     });
   } catch (err) {
-    setStatus("The GPU delegate refused; falling back to the CPU.");
+    setStatus(`The ${wanted} delegate refused; falling back to the CPU.`);
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL, delegate: "CPU" },
       runningMode: "VIDEO",
