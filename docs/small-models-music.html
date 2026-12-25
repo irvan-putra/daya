@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music generation: nothing small works | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Music generation: nothing small works</h1>
+<p class="lede">A 300-million-parameter music model is the small end of the field, and it is 2.4&nbsp;GB. Nothing
+here runs on a phone, and nothing here runs in a browser tab.</p>
+
+<div class="card">
+<h2>The smallest things that do work</h2>
+<dl class="spec">
+<dt>MusicGen small</dt><dd>model.safetensors 2,364.4 MB, CC-BY-NC-4.0. A laptop CPU can produce a few seconds of audio in tens of seconds; a GPU makes it usable.</dd>
+<dt>Stable Audio Open Small</dt><dd>model.safetensors 1,676.8 MB, Stability's own licence. The smallest open audio generator I verified, and still a desktop model.</dd>
+<dt>What "small" means here</dt><dd>Small relative to the multi-billion-parameter systems, not small in the sense the speech and vision pages use. Piper is 63 MB; this is 26 times that.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why generation is the expensive direction, again</h2>
+<p class="facts">Music is long, structured and evaluated by ear. A model has to hold harmony, rhythm and
+timbre across tens of seconds, and none of that compresses into a schema the way a recipe does. This is the
+same wall as image and video generation, met in a different medium.</p>
+</div>
+
+<div class="card">
+<h2>The small alternative that actually exists</h2>
+<p class="facts">Symbolic music, not audio. A model that emits MIDI notes is kilobytes to a few megabytes and
+runs anywhere, because the hard part (turning notes into sound) is done by a synthesiser that is already on
+the device. Daya's sibling project Nada is built on exactly that split. If a small music page belongs in this
+set, it is a MIDI page, not an audio page.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

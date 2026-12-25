@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio events: what is that sound | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Audio events: what is that sound</h1>
+<p class="lede">Not speech, and not music: a door, glass, a footstep, a dog. Classifying short sounds is
+parsing, and parsing is where small models work, so this modality sits on the good side of the split.</p>
+
+<div class="card">
+<h2>What exists</h2>
+<dl class="spec">
+<dt>AST, AudioSet</dt><dd>model.safetensors 346.4 MB, BSD-3-Clause. 527 sound classes, a laptop CPU, a second or two per clip.</dd>
+<dt>CLAP</dt><dd>About 600 MB for the HTSAT version, Apache-2.0 (file size not checked here, so it is not claimed as exact). Audio and text in one space, so you can ask "is this a kettle" without training a classifier.</dd>
+<dt>The small end</dt><dd>YAMNet-class tagging models are a few megabytes and run on a phone, but I could not verify a downloadable file for one here, so no size is claimed on this page.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why this is the good side of the split</h2>
+<p class="facts">A sound event model answers a bounded question about a second of audio that already exists.
+It does not have to invent anything, so it does not need the parameters that generation needs. That is the
+same reason the speech-in page works: reading a signal is cheap, producing one is not.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Recognise its own name being called, notice a door, tell a dropped object from a hand clap.
+The practical shape on a device is a few classes, not 527: train a small classifier on the ball's own
+microphone and a handful of recorded examples, and it will beat a 346 MB general model at the four sounds it
+actually cares about.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

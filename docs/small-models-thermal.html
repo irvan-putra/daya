@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermal and infrared | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Thermal and infrared: the sensor is easy, the model is not</h1>
+<p class="lede">A thermal camera costs less than a phone. A pretrained model that reads one is the hard part,
+because thermal images do not look like the photographs every vision model was trained on.</p>
+
+<div class="card">
+<h2>What exists, honestly</h2>
+<dl class="spec">
+<dt>The sensor</dt><dd>A small thermal array (32&times;24 up to 160&times;120) over I2C, a few tens of dollars, no model needed to get a temperature grid.</dd>
+<dt>The model</dt><dd>No pretrained small thermal model I could verify. The usual route is to take a normal small detector and fine-tune it on a thermal dataset, which means collecting or licensing thermal images first.</dd>
+<dt>Why the transfer is poor</dt><dd>A person in the visible spectrum has texture, clothing and shadow. In thermal they are a smooth blob. A model trained on the first sees almost nothing in the second.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>What the small model would be for</h2>
+<p class="facts">Two things a temperature grid cannot do by itself: tell a person from a radiator at the same
+temperature, and tell a warm cup from a hand. Both are small classifiers over a low-resolution grid, trained
+on the device's own sensor, and both are cheap. The expensive part is the data, not the network.</p>
+</div>
+
+<div class="card">
+<h2>What a companion ball would do with it</h2>
+<p class="facts">Notice a person is nearby without a camera, which is the privacy argument for thermal: no
+faces, no images leaving the device, just a heat signature. For a ball that is the most defensible sensor on
+this list, and the model it needs is one small classifier trained on its own readings.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>
