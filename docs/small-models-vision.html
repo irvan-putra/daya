@@ -27,8 +27,8 @@ the browser. Nothing loads until you press the button, and the camera only start
 <div class="card">
 <h2>What it costs</h2>
 <dl class="spec">
-<dt>Model</dt><dd>hand_landmarker.task, 7,819,105 B (7.8 MB), Apache-2.0 per MediaPipe's model documentation. It returns 21 landmarks per hand, up to two hands.</dd>
-<dt>Runtime</dt><dd>MediaPipe tasks-vision, 13.8 MB of WebAssembly, fetched once.</dd>
+<dt>Model</dt><dd><a href="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task">hand_landmarker.task</a>, 7,819,105 B (7.8 MB), <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a> per MediaPipe's model documentation. It returns 21 landmarks per hand, up to two hands.</dd>
+<dt>Runtime</dt><dd><a href="https://www.npmjs.com/package/@mediapipe/tasks-vision">MediaPipe tasks-vision</a>, 13.8 MB of WebAssembly, fetched once.</dd>
 <dt>Speed</dt><dd>Real time on a phone; the frame rate shown below is measured in this tab, not quoted from a paper.</dd>
 <dt>What it does not do</dt><dd>It does not recognise who the hand belongs to, what it is holding, or whether it is reaching for the ball. Landmarks are the input to that, not the answer.</dd>
 </dl>
@@ -37,9 +37,9 @@ the browser. Nothing loads until you press the button, and the camera only start
 <div class="card">
 <h2>The same runtime, other jobs</h2>
 <dl class="spec">
-<dt>Pose</dt><dd>pose_landmarker_lite.task, 5,777,746 B (5.8 MB), Apache-2.0: 33 body landmarks, real time. This is the model a ball would use to see a person crouch down to pick it up.</dd>
-<dt>Depth</dt><dd>Depth Anything V2 small, 27,258,801 B quantised, Apache-2.0: a depth map per frame, about a second a frame in a browser, and the input to the 3D page.</dd>
-<dt>Objects</dt><dd>YOLOv8n, 6,549,796 B, AGPL-3.0. Small and fast, but the licence is the catch for anything shipped.</dd>
+<dt>Pose</dt><dd><a href="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task">pose_landmarker_lite.task</a>, 5,777,746 B (5.8 MB), <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>: 33 body landmarks, real time. This is the model a ball would use to see a person crouch down to pick it up.</dd>
+<dt>Depth</dt><dd><a href="https://huggingface.co/onnx-community/depth-anything-v2-small">Depth Anything V2 small</a>, 27,258,801 B quantised, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>: a depth map per frame, about a second a frame in a browser, and the input to the 3D page.</dd>
+<dt>Objects</dt><dd><a href="https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt">YOLOv8n</a>, 6,549,796 B, <a href="https://github.com/ultralytics/ultralytics/blob/main/LICENSE">AGPL-3.0</a>. Small and fast, but the licence is the catch for anything shipped.</dd>
 </dl>
 </div>
 

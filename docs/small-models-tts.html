@@ -33,9 +33,9 @@ browser, and reused with no network after that.</p>
 <div class="card">
 <h2>What it costs</h2>
 <dl class="spec">
-<dt>Voice file</dt><dd>63.2 MB each. The three below are the exact files this page fetches, read 25 December 2026.</dd>
-<dt>Phonemiser</dt><dd>piper-wasm, 0.6 MB of WebAssembly plus 18.1 MB of espeak-ng data, MIT.</dd>
-<dt>Runtime</dt><dd>onnxruntime-web, about 11 MB of WebAssembly, MIT.</dd>
+<dt>Voice file</dt><dd>63.2 MB each, from <a href="https://huggingface.co/rhasspy/piper-voices">rhasspy/piper-voices</a>. The three below are the exact files this page fetches, read 25 December 2026.</dd>
+<dt>Phonemiser</dt><dd><a href="https://www.npmjs.com/package/@diffusionstudio/piper-wasm">piper-wasm</a>, 0.6 MB of WebAssembly plus 18.1 MB of espeak-ng data, <a href="https://www.npmjs.com/package/@diffusionstudio/piper-wasm">MIT</a>.</dd>
+<dt>Runtime</dt><dd><a href="https://onnxruntime.ai/docs/tutorials/web/">onnxruntime-web</a>, about 11 MB of WebAssembly, <a href="https://github.com/microsoft/onnxruntime/blob/main/LICENSE">MIT</a>.</dd>
 <dt>Per word</dt><dd>Nothing. There is no service, no key and no per-character price.</dd>
 <dt>Speed here</dt><dd>102 characters took 6.7 s of audio and 30.6 s of wall clock on the first run, most of it the download; the synthesis itself is about a second for a short sentence on one thread.</dd>
 </dl>
@@ -43,9 +43,9 @@ browser, and reused with no network after that.</p>
 
 <div class="card">
 <h2>Licences, which are the awkward part</h2>
-<p class="facts">The engine is GPL-3.0-or-later. Piper makes no licence grant over the voice weights, and each
+<p class="facts">The engine is <a href="https://github.com/OHF-Voice/piper1-gpl/blob/main/COPYING">GPL-3.0-or-later</a>. Piper makes no licence grant over the voice weights, and each
 voice's own MODEL_CARD names the licence of the dataset it was trained on, not of the weights. The Indonesian
-voice's dataset is CC BY-NC-SA 4.0, which is why it is fine for a demo and not obviously fine for a product.
+voice's dataset is <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, which is why it is fine for a demo and not obviously fine for a product.
 Nothing on this page is a claim that any voice is safe to redistribute.</p>
 </div>
 
