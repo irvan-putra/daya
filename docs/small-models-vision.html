@@ -20,7 +20,11 @@ the browser. Nothing loads until you press the button, and the camera only start
 <p><button id="start">Start the camera</button> <button id="stop" class="secondary" disabled>Stop</button></p>
 <p class="facts"><strong>Simulated input.</strong> No camera? Pick a photo instead and it goes through the same
 landmarker, frame for frame. This proves the model and the code path; it does not prove your camera.</p>
-<p><label class="secondary">a photo <input type="file" id="photo" accept="image/*"></label></p>
+<p><label class="secondary">a photo <input type="file" id="photo" accept="image/*"></label>
+<button id="sample" class="secondary">Use the sample photo</button></p>
+<p class="facts">Sample photo: <a href="https://commons.wikimedia.org/wiki/File:Left-palm.jpg">“Left-palm”</a>
+by 些細な日常, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, resized. The model finds
+one hand in it on the CPU.</p>
 <p class="status" id="status">Idle.</p>
 <video id="video" playsinline muted hidden></video>
 <canvas id="canvas" width="640" height="480"></canvas>
@@ -32,7 +36,7 @@ landmarker, frame for frame. This proves the model and the code path; it does no
 <dl class="spec">
 <dt>Model</dt><dd><a href="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task">hand_landmarker.task</a>, 7,819,105 B (7.8 MB), <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a> per MediaPipe's model documentation. It returns 21 landmarks per hand, up to two hands.</dd>
 <dt>Runtime</dt><dd><a href="https://www.npmjs.com/package/@mediapipe/tasks-vision">MediaPipe tasks-vision</a>, 13.8 MB of WebAssembly, fetched once.</dd>
-<dt>Speed</dt><dd>Real time on a phone; the frame rate shown below is measured in this tab, not quoted from a paper.</dd>
+<dt>Speed</dt><dd>Real time on a phone; the frame rate shown below is measured in this tab, not quoted from a paper. The page asks for the CPU delegate by default: in a browser with no usable GPU the GPU delegate returns zero hands with no error at all, which looks exactly like a photo with no hand in it. Add <code>?gpu=1</code> to the URL on a device with a GPU.</dd>
 <dt>What it does not do</dt><dd>It does not recognise who the hand belongs to, what it is holding, or whether it is reaching for the ball. Landmarks are the input to that, not the answer.</dd>
 </dl>
 </div>
@@ -82,7 +86,7 @@ async function loadModel() {
   setStatus("Loading the runtime (13.8 MB) and the model (7.8 MB)…");
   const vision = await import(`${VISION}/+esm`);
   const fileset = await vision.FilesetResolver.forVisionTasks(`${VISION}/wasm`);
-  const wanted = new URLSearchParams(location.search).has("cpu") ? "CPU" : "GPU";
+  const wanted = new URLSearchParams(location.search).has("gpu") ? "GPU" : "CPU";
   try {
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL, delegate: wanted },
@@ -217,6 +221,13 @@ el("photo").addEventListener("change", (event) => {
   image.onload = () => still(image);
   image.onerror = () => setStatus("That file did not load as an image.", true);
   image.src = URL.createObjectURL(file);
+});
+
+el("sample").addEventListener("click", () => {
+  const image = new Image();
+  image.onload = () => still(image);
+  image.onerror = () => setStatus("The sample photo did not load.", true);
+  image.src = "hand-sample.jpg";
 });
 
 el("start").addEventListener("click", start);
