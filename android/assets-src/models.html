@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Models on this phone | daya</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fafafa; color: #1f2933; line-height: 1.55; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
+  h1 { font-size: 1.4rem; margin: 0.4rem 0 0.2rem; }
+  a { color: #4f46e5; }
+  nav { font-size: 0.9rem; color: #7b8794; }
+  .lede { color: #52606d; margin-top: 0.2rem; }
+  .card { background: #fff; border: 1px solid #e4e7eb; border-radius: 0.75rem; padding: 0.9rem 1rem; margin: 0.9rem 0; }
+  .space { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.9rem; color: #52606d; }
+  .space b { color: #1f2933; font-size: 1rem; display: block; }
+  .row { border-top: 1px solid #e4e7eb; padding: 0.7rem 0; display: flex; gap: 0.6rem; align-items: flex-start; }
+  .row:first-child { border-top: 0; }
+  .row .what { flex: 1; min-width: 0; }
+  .row .name { font-weight: 600; font-size: 0.95rem; }
+  .row .meta { color: #7b8794; font-size: 0.82rem; }
+  .row.stored .meta { color: #047857; }
+  .row button { font: inherit; font-size: 0.85rem; background: #fff; color: #b91c1c; border: 1px solid #f0c0c0; border-radius: 0.5rem; padding: 0.35rem 0.7rem; cursor: pointer; }
+  button.all { font: inherit; font-weight: 600; background: #fff; color: #b91c1c; border: 1px solid #f0c0c0; border-radius: 0.5rem; padding: 0.55rem 0.9rem; cursor: pointer; }
+  button.all[disabled] { opacity: 0.45; cursor: default; }
+  .note { color: #52606d; font-size: 0.88rem; }
+  .status { color: #7b8794; font-size: 0.85rem; min-height: 1.2em; }
+  footer { color: #9aa5b1; font-size: 0.8rem; margin: 1.5rem 0 0; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/small-models.html">← All pages</a></nav>
+<h1>Models on this phone</h1>
+<p class="lede">Every model a page has downloaded, kept inside this app rather than in a browser
+cache. Deleting one only means the next visit downloads it again.</p>
+
+<div class="card">
+  <div class="space">
+    <div>Space used by models<b id="used">—</b></div>
+    <div>Free on the phone<b id="free">—</b></div>
+  </div>
+  <p class="status" id="status"></p>
+</div>
+
+<div class="card">
+  <div id="list"><p class="note">Reading the store…</p></div>
+  <p><button class="all" id="delete-all" disabled>Delete all models</button></p>
+  <p class="note">The pages themselves are inside the app and stay. Only the model files go, and
+  only when you say so.</p>
+</div>
+
+<footer>daya <span id="version">0.1.0</span> · Built with AI assistance (Instinct and others). Not
+everything has been reviewed by Irvan.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var B = window.Daya || null;
+  var el = function (id) { return document.getElementById(id); };
+
+  function bytes(n) {
+    n = Number(n) || 0;
+    // Decimal, like the pages: 63,221,984 B is the 63.2 MB they state.
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + " GB";
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + " MB";
+    if (n >= 1e3) return Math.round(n / 1e3) + " kB";
+    return n + " B";
+  }
+
+  function when(ms) {
+    if (!ms) return "date not recorded";
+    var d = new Date(Number(ms));
+    try {
+      return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) +
+        ", " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      return d.toISOString().slice(0, 16).replace("T", " ");
+    }
+  }
+
+  function call(name) {
+    if (!B || typeof B[name] !== "function") return null;
+    try { return B[name].apply(B, Array.prototype.slice.call(arguments, 1)); } catch (e) { return null; }
+  }
+
+  function render() {
+    if (!B) {
+      el("list").innerHTML = '<p class="note">This screen reads the app’s model store, so it only works inside the daya app.</p>';
+      el("status").textContent = "";
+      return;
+    }
+    var data = null;
+    try { data = JSON.parse(call("models") || "null"); } catch (e) { data = null; }
+    if (!data) {
+      el("status").textContent = "The app did not answer. Reopen this screen.";
+      return;
+    }
+    var v = call("version");
+    if (v) el("version").textContent = String(v);
+    el("used").textContent = bytes(data.used);
+    el("free").textContent = bytes(data.free);
+
+    var models = data.models || [];
+    var stored = models.filter(function (m) { return m.downloaded; });
+    var list = el("list");
+    list.innerHTML = "";
+
+    models.forEach(function (m) {
+      var row = document.createElement("div");
+      row.className = "row" + (m.downloaded ? " stored" : "");
+
+      var what = document.createElement("div");
+      what.className = "what";
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = m.name;
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = m.downloaded
+        ? bytes(m.onDisk) + " · downloaded " + when(m.fetchedAt) + " · used by " + m.page
+        : "not downloaded · " + bytes(m.bytes) + " when a page asks for it";
+      what.appendChild(name);
+      what.appendChild(meta);
+      row.appendChild(what);
+
+      if (m.downloaded) {
+        var b = document.createElement("button");
+        b.textContent = "Delete";
+        b.addEventListener("click", function () {
+          call("delete", m.id);
+          el("status").textContent = "Deleted " + m.name + ". " + bytes(m.onDisk) + " back.";
+          render();
+        });
+        row.appendChild(b);
+      }
+      list.appendChild(row);
+    });
+
+    if (!models.length) {
+      list.innerHTML = '<p class="note">No models are listed for this build.</p>';
+    }
+
+    el("delete-all").disabled = stored.length === 0;
+    el("status").textContent = stored.length
+      ? stored.length + " of " + models.length + " models stored on this phone."
+      : "Nothing downloaded yet. A page downloads its model the first time you use it.";
+  }
+
+  el("delete-all").addEventListener("click", function () {
+    if (!B) return;
+    var yes = window.confirm("Delete every downloaded model? The pages stay, and each model downloads again the next time you use its page.");
+    if (!yes) return;
+    call("deleteAll");
+    el("status").textContent = "All models deleted.";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
