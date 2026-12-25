@@ -106,7 +106,7 @@ function showSpec() {
   const v = VOICES.find((x) => x.id === voiceSelect.value) || VOICES[0];
   el("voice-spec").innerHTML = "";
   const rows = [
-    ["Download", `${mb(v.bytes)} once, then kept in this browser`],
+    ["Download", `${mb(v.bytes)} once, then kept on this device`],
     ["Licence", v.licence]
   ];
   for (const [term, value] of rows) {
@@ -246,7 +246,7 @@ async function speak() {
     const started = performance.now();
     const config = JSON.parse(await (await cachedBlob(HF + voice.path + ".json")).text());
     const voiceBlob = await cachedBlob(HF + voice.path, (loaded, total, cached) => {
-      if (cached) setStatus(`Voice ${voice.id} is already in this browser (${mb(loaded)}), no download.`);
+      if (cached) setStatus(`Voice ${voice.id} is already on this device (${mb(loaded)}), no download.`);
       else {
         const pct = total ? Math.round((loaded / total) * 100) : null;
         setStatus(`Downloading the voice: ${mb(loaded)}${total ? ` of ${mb(total)} (${pct}%)` : ""}…`);
