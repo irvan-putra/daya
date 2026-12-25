@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D parsing: depth to a point cloud | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>3D parsing: the small models are here</h1>
+<p class="lede">Reading a scene in three dimensions is the half of 3D where small models genuinely work: a
+27.3&nbsp;MB depth model, plus a projection, is a usable point cloud from one photo, on a phone.</p>
+
+<div class="card">
+<h2>What runs</h2>
+<dl class="spec">
+<dt>Depth Anything V2 small</dt><dd>27,258,801 B quantised, Apache-2.0. About a second a frame in a browser, on the CPU. It returns a depth map; multiplying by the camera's field of view gives a point cloud.</dd>
+<dt>What that gives you</dt><dd>A rough 3D read of one view: good enough to know a table is in front of a ball, to measure a room approximately, or to drive a slow approach. Not good enough to reconstruct an object for printing.</dd>
+<dt>What it cannot tell you</dt><dd>Absolute scale, without a known reference, and anything behind the first surface.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Where the size jumps</h2>
+<dl class="spec">
+<dt>Depth Pro</dt><dd>1,904.4 MB (depth_pro.pt), Apple's own licence. Absolute scale from a single image, on a desktop.</dd>
+<dt>VGGT-1B</dt><dd>5,026.9 MB (model.pt), CC-BY-NC-4.0. Many views at once, on a GPU.</dd>
+<dt>The pattern</dt><dd>Relative depth is small; metric depth and multi-view consistency are not. The 70&times; jump from 27 MB to 1.9 GB buys scale and accuracy, not a different task.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Reading a real mesh, which is a different job</h2>
+<p class="facts">Parsing a mesh that already exists (finding its parts, its floor, its openings) is a separate
+problem from reconstructing one from pixels, and it has no small pretrained model I could verify. What a ball
+actually needs from 3D parsing is the first thing on this page: how far away the nearest surface is, which
+the proximity sensor answers with one number for a few dollars.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image generation: nothing small works | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Image generation: nothing small works</h1>
+<p class="lede">This is the first modality where the honest answer is that no small model does the job. There
+is no demo button here because there is nothing to demo: the smallest credible image model is about a
+gigabyte and produces a 512-pixel picture of modest quality.</p>
+
+<div class="card">
+<h2>The smallest things that do work</h2>
+<dl class="spec">
+<dt>tiny-SD</dt><dd>1,063.2 MB of files: UNet 646.9 MB, text encoder 246.2 MB, VAE 167.4 MB. Licence CreativeML OpenRAIL-M. Runs on a laptop CPU in minutes per image, or in a browser with WebGPU.</dd>
+<dt>SD-Turbo</dt><dd>UNet 3,463.7 MB at fp32, 1,731.9 MB at fp16, plus the VAE and text encoder. Stability's own licence. Needs a desktop GPU to be usable at one step.</dd>
+<dt>For comparison</dt><dd>Piper, on the speech page, is 63.2 MB and runs on a phone in about a second. Image generation is roughly twenty times that size for a worse latency.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why the size does not come down</h2>
+<p class="facts">Speech and vision models are small because their job is bounded: phonemes to sound, a frame
+to landmarks. An image model has to hold a whole visual world, and its knowledge lives in the weights, not in
+a schema. Distillation and one-step samplers cut the sampling cost, not the model, which is why "turbo"
+versions are still gigabytes.</p>
+<p class="facts">A phone can run one, technically, with WebGPU and about 2 GB of memory headroom, at a minute
+or more an image and a battery cost nobody would accept in a product. That is the gap between "runs" and
+"works".</p>
+</div>
+
+<div class="card">
+<h2>What would earn a place on this page</h2>
+<p class="facts">A model under 200 MB that produces a 256-pixel image worth looking at, or a genuinely small
+model for a narrow slice: a palette generator, a texture tile, a sprite. Daya's own recipe compiler already
+produces layout without pixels. If something meets that bar it goes here with a live demo and its file size,
+the same as the rest of the set.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

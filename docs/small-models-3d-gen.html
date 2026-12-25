@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D generation: nothing small works | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>3D generation: nothing small works</h1>
+<p class="lede">One photo to one mesh is the most impressive trick in this set and the least small. The entry
+price is 1.7&nbsp;GB and a GPU, and that is the smallest credible option.</p>
+
+<div class="card">
+<h2>The smallest thing that works</h2>
+<dl class="spec">
+<dt>TripoSR</dt><dd>model.ckpt, 1,677.2 MB, MIT. One image in, one mesh out, seconds on a desktop GPU. It is the model people point at when they say "3D generation is fast now", and it is a GPU model.</dd>
+<dt>What it does not give you</dt><dd>A texture worth shipping, a clean topology, or a model that survives being scaled. It gives a plausible shape.</dd>
+<dt>On a phone</dt><dd>Nothing. The weights alone are an order of magnitude past what a browser tab will hold comfortably, before the runtime.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why the small end is empty</h2>
+<p class="facts">Generating a mesh means generating geometry and appearance at once, in a representation that
+has to stay consistent in three dimensions. Every shortcut (Gaussian splats, implicit fields, triplanes) buys
+quality with parameters. The 27 MB models in this set read a signal that already exists; there is no equivalent
+signal for a shape that does not exist yet.</p>
+</div>
+
+<div class="card">
+<h2>What a ball would actually need</h2>
+<p class="facts">Not a generator. A companion robot that wants to know the shape of the room uses depth, which
+is the <a href="small-models-3d-parse.html">parsing page</a> and runs at 27 MB. A ball that wants to show you a
+model uses one made elsewhere and shipped as a file. The generation step belongs on a machine with a GPU, once,
+not on the device.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>
