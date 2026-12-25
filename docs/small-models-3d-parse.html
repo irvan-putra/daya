@@ -167,6 +167,7 @@ async function run(source, label) {
       for (let x = 0; x < w; x += step) {
         const i = y * w + x;
         const d = (data[i] - min) / (max - min || 1);
+        if (d < 0.03) continue; // the far plane: sky and distant wall read as one flat slab
         points.push({
           x: (x / w - 0.5) * 2,
           y: (y / h - 0.5) * 2,
