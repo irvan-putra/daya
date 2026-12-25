@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small models | daya</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="compose.html">Compose</a></nav>
+<h1>Small models that are not language models</h1>
+<p class="lede">A chatbot that cannot code is not the only thing Daya is for. A phone, a companion robot or a
+laptop can do a surprising amount with models that are small, dedicated to one job, and nowhere near a
+language model. Each page here runs one of them, in the page, and says what it costs before it starts.</p>
+
+<div class="card">
+<h2>The honest split</h2>
+<p class="facts">The smaller the model, the better it is at <em>reading</em> and the worse at
+<em>generating</em>. Speech in, speech out, depth, segmentation, pose, time series and 3D reconstruction all
+have models under 40&nbsp;MB that genuinely run on a phone. Image, video and 3D <em>generation</em> mostly do
+not exist at that size: the smallest credible ones are gigabytes and need a GPU. Pages for those say so
+instead of shipping a toy and calling it a demo.</p>
+</div>
+
+<div class="card">
+<h2>What a companion robot needs, first</h2>
+<p class="facts">Irvan's order: the set of small models a companion ball would actually need. Each page is
+built for a phone screen, loads only its own model, and shows the download before it starts.</p>
+
+<div class="entry">
+<h3><a href="small-models-tts.html">Speech out: Piper</a></h3>
+<p class="facts"><span class="verdict yes">Runs here.</span> A VITS voice, 63.2&nbsp;MB, Indonesian or English,
+synthesised on the CPU with no service. <em>Verified in a browser on 25 December 2026.</em></p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-stt.html">Speech in: a gate, then Whisper</a></h3>
+<p class="facts"><span class="verdict yes">Runs here.</span> A 2.2&nbsp;MB voice-activity detector listens
+constantly and wakes a 40.9&nbsp;MB recogniser only when somebody speaks.</p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-motion.html">Motion from the IMU</a></h3>
+<p class="facts"><span class="verdict yes">Runs on a phone.</span> Picked up, held and thrown, from the
+accelerometer and gyroscope, with no model at all. The page says why a model would be the wrong tool here.</p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-touch.html">Touch and pressure</a></h3>
+<p class="facts"><span class="verdict yes">Runs on a phone.</span> Touch position always, pressure where the
+platform exposes it, and what a ball's own pads would do instead.</p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-proximity.html">Proximity: infrared and time of flight</a></h3>
+<p class="facts"><span class="verdict no">No browser route.</span> No page can read a phone's proximity or
+time-of-flight sensor. What the robot's own sensor returns, and why no model is the constraint.</p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-vision.html">Vision: a hand or a face from the camera</a></h3>
+<p class="facts"><span class="verdict yes">Runs here.</span> 7.8&nbsp;MB of hand landmarks, real time, on the
+camera, in the page.</p>
+</div>
+
+<div class="entry">
+<h3><a href="small-models-sfx.html">Sound effects for feedback</a></h3>
+<p class="facts"><span class="verdict no">No small generative model.</span> Synthesised feedback costs no
+download; the generative version of this starts at 1.7&nbsp;GB. You can hear both answers.</p>
+</div>
+</div>
+
+<div class="card">
+<h2>The rest of the field, and what is missing</h2>
+<p class="facts">The survey behind these pages is in
+<a href="https://github.com/irvan-putra/daya/issues/26">issue #26</a>: per modality, the exact files, their
+size, their licence and where they run. Music, sound effects, image and video generation, 3D generation,
+motion generation, world models, thermal, radar, EEG and tactile sensing are in there with the same rule: a
+number only when a file was read, and "nothing small that works" when that is the truth.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

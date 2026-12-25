@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision: a hand from the camera | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Vision: a hand, from the camera</h1>
+<p class="lede">A companion ball needs to notice a hand reaching for it. Hand landmarks are 7.8&nbsp;MB and run
+in real time on a phone, in the page, with the camera as the only input.</p>
+
+<div class="card">
+<h2>Run it here</h2>
+<p class="facts">7.8&nbsp;MB of model plus about 14&nbsp;MB of WebAssembly runtime, downloaded once and kept by
+the browser. Nothing loads until you press the button, and the camera only starts then.</p>
+<p><button id="start">Start the camera</button> <button id="stop" class="secondary" disabled>Stop</button></p>
+<p class="status" id="status">Idle.</p>
+<video id="video" playsinline muted hidden></video>
+<canvas id="canvas" width="640" height="480"></canvas>
+<p class="facts" id="result">—</p>
+</div>
+
+<div class="card">
+<h2>What it costs</h2>
+<dl class="spec">
+<dt>Model</dt><dd>hand_landmarker.task, 7,819,105 B (7.8 MB), Apache-2.0 per MediaPipe's model documentation. It returns 21 landmarks per hand, up to two hands.</dd>
+<dt>Runtime</dt><dd>MediaPipe tasks-vision, 13.8 MB of WebAssembly, fetched once.</dd>
+<dt>Speed</dt><dd>Real time on a phone; the frame rate shown below is measured in this tab, not quoted from a paper.</dd>
+<dt>What it does not do</dt><dd>It does not recognise who the hand belongs to, what it is holding, or whether it is reaching for the ball. Landmarks are the input to that, not the answer.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>The same runtime, other jobs</h2>
+<dl class="spec">
+<dt>Pose</dt><dd>pose_landmarker_lite.task, 5,777,746 B (5.8 MB), Apache-2.0: 33 body landmarks, real time. This is the model a ball would use to see a person crouch down to pick it up.</dd>
+<dt>Depth</dt><dd>Depth Anything V2 small, 27,258,801 B quantised, Apache-2.0: a depth map per frame, about a second a frame in a browser, and the input to the 3D page.</dd>
+<dt>Objects</dt><dd>YOLOv8n, 6,549,796 B, AGPL-3.0. Small and fast, but the licence is the catch for anything shipped.</dd>
+</dl>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script type="module">
+const el = (id) => document.getElementById(id);
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
+const video = el("video");
+const canvas = el("canvas");
+const ctx = canvas.getContext("2d");
+
+let landmarker = null;
+let stream = null;
+let raf = 0;
+let lastTime = -1;
+let frames = 0;
+let fpsSince = 0;
+
+function setStatus(text, warn) {
+  el("status").textContent = text;
+  el("status").classList.toggle("warn", Boolean(warn));
+}
+
+const CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
+];
+
+async function loadModel() {
+  if (landmarker) return landmarker;
+  setStatus("Loading the runtime (13.8 MB) and the model (7.8 MB)…");
+  const vision = await import(`${VISION}/+esm`);
+  const fileset = await vision.FilesetResolver.forVisionTasks(`${VISION}/wasm`);
+  try {
+    landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+      runningMode: "VIDEO",
+      numHands: 2
+    });
+  } catch (err) {
+    setStatus("The GPU delegate refused; falling back to the CPU.");
+    landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL, delegate: "CPU" },
+      runningMode: "VIDEO",
+      numHands: 2
+    });
+  }
+  return landmarker;
+}
+
+function draw(landmarks) {
+  ctx.save();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  if (video.readyState >= 2) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#4f46e5";
+  ctx.fillStyle = "#4f46e5";
+  ctx.lineWidth = 3;
+  for (const hand of landmarks) {
+    for (const [a, b] of CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(hand[a].x * canvas.width, hand[a].y * canvas.height);
+      ctx.lineTo(hand[b].x * canvas.width, hand[b].y * canvas.height);
+      ctx.stroke();
+    }
+    for (const point of hand) {
+      ctx.beginPath();
+      ctx.arc(point.x * canvas.width, point.y * canvas.height, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function loop() {
+  raf = requestAnimationFrame(loop);
+  if (video.readyState < 2) return;
+  const now = performance.now();
+  const result = landmarker.detectForVideo(video, now);
+  frames += 1;
+  if (now - fpsSince > 1000) {
+    const fps = (frames * 1000) / (now - fpsSince);
+    frames = 0;
+    fpsSince = now;
+    const hands = result.landmarks ? result.landmarks.length : 0;
+    el("result").textContent = `${hands} hand${hands === 1 ? "" : "s"} · ${fps.toFixed(0)} frames a second in this tab.`;
+  }
+  draw(result.landmarks || []);
+  lastTime = now;
+}
+
+async function start() {
+  el("start").disabled = true;
+  try {
+    await loadModel();
+    setStatus("Starting the camera…");
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
+    video.srcObject = stream;
+    await video.play();
+    const settings = stream.getVideoTracks()[0].getSettings();
+    canvas.width = settings.width || 640;
+    canvas.height = settings.height || 480;
+    el("stop").disabled = false;
+    setStatus("Running. Hold a hand up to the camera.");
+    fpsSince = performance.now();
+    loop();
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+    el("start").disabled = false;
+  }
+}
+
+function stop() {
+  cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  el("stop").disabled = true;
+  el("start").disabled = false;
+  setStatus("Stopped. The camera is released.");
+}
+
+el("start").addEventListener("click", start);
+el("stop").addEventListener("click", stop);
+</script>
+</body>
+</html>

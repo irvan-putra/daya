@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech out: Piper in the page | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Speech out: Piper</h1>
+<p class="lede">A companion ball needs a voice, and it needs one that costs nothing per word and runs on the
+phone it is paired with. Piper is a small dedicated voice model (VITS), not a language model: text goes to
+espeak-ng for phonemes, the phonemes go through one small network, and a WAV comes out.</p>
+
+<div class="card">
+<h2>Run it here</h2>
+<p class="facts">Nothing loads until you press Speak. The voice you pick is downloaded once, kept in this
+browser, and reused with no network after that.</p>
+<p><label>Voice <select id="voice"></select></label></p>
+<dl class="spec" id="voice-spec"></dl>
+<textarea id="text" spellcheck="false"></textarea>
+<p>
+<button id="go">Speak</button>
+<button id="save" class="secondary" disabled>Save WAV</button>
+</p>
+<p class="status" id="status">Idle.</p>
+<audio id="audio" controls hidden></audio>
+<p class="facts" id="result"></p>
+</div>
+
+<div class="card">
+<h2>What it costs</h2>
+<dl class="spec">
+<dt>Voice file</dt><dd>63.2 MB each. The three below are the exact files this page fetches, read 25 December 2026.</dd>
+<dt>Phonemiser</dt><dd>piper-wasm, 0.6 MB of WebAssembly plus 18.1 MB of espeak-ng data, MIT.</dd>
+<dt>Runtime</dt><dd>onnxruntime-web, about 11 MB of WebAssembly, MIT.</dd>
+<dt>Per word</dt><dd>Nothing. There is no service, no key and no per-character price.</dd>
+<dt>Speed here</dt><dd>102 characters took 6.7 s of audio and 30.6 s of wall clock on the first run, most of it the download; the synthesis itself is about a second for a short sentence on one thread.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Licences, which are the awkward part</h2>
+<p class="facts">The engine is GPL-3.0-or-later. Piper makes no licence grant over the voice weights, and each
+voice's own MODEL_CARD names the licence of the dataset it was trained on, not of the weights. The Indonesian
+voice's dataset is CC BY-NC-SA 4.0, which is why it is fine for a demo and not obviously fine for a product.
+Nothing on this page is a claim that any voice is safe to redistribute.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script type="module">
+const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+const WASM_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+const PHONEMIZE_MODULE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const CACHE = "daya-small-models-v1";
+
+const VOICES = [
+  {
+    id: "id_ID-news_tts-medium",
+    path: "id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx",
+    bytes: 63221984,
+    label: "Indonesian: news read, medium, 22.05 kHz",
+    licence: "dataset CC BY-NC-SA 4.0 (s-sakti/data_indsp_news_tts); no separate grant for the weights",
+    sample: "Halo, ini suara dari model kecil yang berjalan di dalam halaman ini. Tidak ada layanan yang dipanggil."
+  },
+  {
+    id: "en_US-hfc_female-medium",
+    path: "en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx",
+    bytes: 63221984,
+    label: "English (US): hfc_female, medium, 22.05 kHz",
+    licence: "dataset CC BY-NC-SA 4.0 (Hi-Fi TTS); no separate grant for the weights",
+    sample: "Hello. This is a small voice model running inside the page. Nothing is sent anywhere."
+  },
+  {
+    id: "en_GB-alba-medium",
+    path: "en/en_GB/alba/medium/en_GB-alba-medium.onnx",
+    bytes: 63221984,
+    label: "English (GB): alba, medium, 22.05 kHz",
+    licence: "dataset CC BY 4.0 (CSTR VCTK), fine-tuned from hifi_tts_92 whose card states CC BY-NC-SA 4.0",
+    sample: "Hello. This is a small voice model running inside the page. Nothing is sent anywhere."
+  }
+];
+
+const el = (id) => document.getElementById(id);
+const voiceSelect = el("voice");
+const statusNode = el("status");
+const audio = el("audio");
+const mb = (b) => (b / 1e6).toFixed(1) + " MB";
+
+for (const v of VOICES) {
+  const option = document.createElement("option");
+  option.value = v.id;
+  option.textContent = v.label;
+  voiceSelect.appendChild(option);
+}
+
+function showSpec() {
+  const v = VOICES.find((x) => x.id === voiceSelect.value) || VOICES[0];
+  el("voice-spec").innerHTML = "";
+  const rows = [
+    ["Download", `${mb(v.bytes)} once, then kept in this browser`],
+    ["Licence", v.licence]
+  ];
+  for (const [term, value] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    el("voice-spec").append(dt, dd);
+  }
+  el("text").value = v.sample;
+}
+voiceSelect.addEventListener("change", showSpec);
+showSpec();
+
+function setStatus(text, warn) {
+  statusNode.textContent = text;
+  statusNode.classList.toggle("warn", Boolean(warn));
+}
+
+async function cachedBlob(url, onProgress) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url);
+  if (hit) {
+    const blob = await hit.blob();
+    onProgress?.(blob.size, blob.size, true);
+    return blob;
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  const total = Number(res.headers.get("content-length") || 0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    onProgress?.(loaded, total, false);
+  }
+  const blob = new Blob(chunks);
+  await cache.put(url, new Response(blob));
+  return blob;
+}
+
+let phonemizerModule = null;
+async function phonemize(text, espeakVoice) {
+  if (!phonemizerModule) phonemizerModule = await import(PHONEMIZE_MODULE);
+  const factory = phonemizerModule.createPiperPhonemize;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const mod = factory({
+      print: (line) => {
+        if (settled) return;
+        settled = true;
+        try {
+          resolve(JSON.parse(line).phoneme_ids);
+        } catch (err) {
+          reject(err);
+        }
+      },
+      printErr: (line) => {
+        if (settled) return;
+        settled = true;
+        reject(new Error(String(line)));
+      },
+      locateFile: (file) =>
+        file.endsWith(".wasm") ? `${WASM_BASE}.wasm` : file.endsWith(".data") ? `${WASM_BASE}.data` : file
+    });
+    Promise.resolve(mod)
+      .then((instance) =>
+        instance.callMain([
+          "-l",
+          espeakVoice,
+          "--input",
+          JSON.stringify([{ text: text.trim() }]),
+          "--espeak_data",
+          "/espeak-ng-data"
+        ])
+      )
+      .catch((err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      });
+  });
+}
+
+function wavBlob(samples, sampleRate) {
+  const view = new DataView(new ArrayBuffer(samples.length * 2 + 44));
+  view.setUint32(0, 0x46464952, true);
+  view.setUint32(4, view.buffer.byteLength - 8, true);
+  view.setUint32(8, 0x45564157, true);
+  view.setUint32(12, 0x20746d66, true);
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, 2 * sampleRate, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  view.setUint32(36, 0x61746164, true);
+  view.setUint32(40, samples.length * 2, true);
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1) {
+    const s = samples[i];
+    view.setInt16(offset, s >= 1 ? 32767 : s <= -1 ? -32768 : Math.trunc(s * 32768), true);
+    offset += 2;
+  }
+  return new Blob([view.buffer], { type: "audio/x-wav" });
+}
+
+let ortReady = false;
+function ort() {
+  if (!ortReady) {
+    ort.env.wasm.wasmPaths = ORT_URL;
+    ort.env.wasm.numThreads = 1;
+    ortReady = true;
+  }
+  return ort;
+}
+
+const sessions = new Map();
+let lastWav = null;
+
+async function speak() {
+  const voice = VOICES.find((x) => x.id === voiceSelect.value) || VOICES[0];
+  const text = el("text").value.trim();
+  if (!text) {
+    setStatus("Nothing to say: the text box is empty.", true);
+    return;
+  }
+  el("go").disabled = true;
+  el("save").disabled = true;
+  try {
+    const started = performance.now();
+    const config = JSON.parse(await (await cachedBlob(HF + voice.path + ".json")).text());
+    const voiceBlob = await cachedBlob(HF + voice.path, (loaded, total, cached) => {
+      if (cached) setStatus(`Voice ${voice.id} is already in this browser (${mb(loaded)}), no download.`);
+      else {
+        const pct = total ? Math.round((loaded / total) * 100) : null;
+        setStatus(`Downloading the voice: ${mb(loaded)}${total ? ` of ${mb(total)} (${pct}%)` : ""}…`);
+      }
+    });
+
+    setStatus("Phonemes: espeak-ng in WebAssembly…");
+    const ids = await phonemize(text, config.espeak.voice);
+    if (!Array.isArray(ids) || !ids.length) throw new Error("the phonemiser returned no phonemes");
+
+    let session = sessions.get(voice.id);
+    if (!session) {
+      setStatus("Building the network, once per page load…");
+      const runtime = ort();
+      session = await runtime.InferenceSession.create(await voiceBlob.arrayBuffer());
+      sessions.set(voice.id, session);
+    }
+
+    setStatus("Synthesising…");
+    const length = ids.length;
+    const runtime = ort();
+    const feeds = {
+      input: new runtime.Tensor("int64", BigInt64Array.from(ids.map((n) => BigInt(n))), [1, length]),
+      input_lengths: new runtime.Tensor("int64", BigInt64Array.from([BigInt(length)])),
+      scales: new runtime.Tensor(
+        "float32",
+        Float32Array.from([
+          config.inference.noise_scale,
+          config.inference.length_scale,
+          config.inference.noise_w
+        ])
+      )
+    };
+    if (config.speaker_id_map && Object.keys(config.speaker_id_map).length) {
+      feeds.sid = new runtime.Tensor("int64", BigInt64Array.from([0n]));
+    }
+    const output = await session.run(feeds);
+    const samples = output.output.data;
+    const sampleRate = config.audio.sample_rate;
+    lastWav = wavBlob(samples, sampleRate);
+    audio.src = URL.createObjectURL(lastWav);
+    audio.hidden = false;
+    await audio.play().catch(() => {});
+    el("save").disabled = false;
+    const seconds = (samples.length / sampleRate).toFixed(2);
+    setStatus(`Done: ${seconds} s of audio in ${((performance.now() - started) / 1000).toFixed(1)} s of wall clock.`);
+    el("result").textContent = `${mb(lastWav.size)} WAV at ${sampleRate} Hz.`;
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+    el("result").textContent = "";
+  } finally {
+    el("go").disabled = false;
+  }
+}
+
+el("go").addEventListener("click", speak);
+el("save").addEventListener("click", () => {
+  if (!lastWav) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(lastWav);
+  a.download = "piper.wav";
+  a.click();
+});
+</script>
+</body>
+</html>

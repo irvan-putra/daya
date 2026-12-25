@@ -278,6 +278,27 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - **A cache-friendly prompt prefix, and a token count per compile attempt (idea).** The compose page sends the same grammar and schema before the person's words and retries up to three times, so keeping the fixed part byte-identical across attempts makes every retry after the first a cache hit on whatever hosts the model, and the report in #11 can print what a compile actually cost. From [Open models: harness, model, and the server in between](https://vanipy.com/kaji/open-models-primer/), where flash-class models are cheap because they reward cache hits. Unverified: whether the fixed part is large enough to matter at Daya's prompt sizes, and whether a keyless route caches at all. Nothing built. Tracked as [issue #25](https://github.com/irvan-putra/daya/issues/25).
 
+## Small models that are not language models
+
+A set of tooling pages under `docs/`, one per modality, each running its own small model in the
+browser and saying what it costs before it starts. Irvan's order is the set a companion robot
+needs first: speech in behind a voice-activity gate, Piper speaking back, motion from the IMU,
+touch and pressure, proximity, a hand from the camera, and feedback sounds. The survey behind them,
+with the exact files, sizes, licences and where each one runs, is
+[issue #26](https://github.com/irvan-putra/daya/issues/26).
+
+The rule the pages keep: a number only where the file was read, "runs here" only where it was
+seen running, and "no small model that works" where that is the truth.
+
+- [The hub](https://vanipy.com/daya/small-models.html)
+- [Speech out: Piper](https://vanipy.com/daya/small-models-tts.html)
+- [Speech in: a gate, then Whisper](https://vanipy.com/daya/small-models-stt.html)
+- [Motion from the IMU](https://vanipy.com/daya/small-models-motion.html)
+- [Touch and pressure](https://vanipy.com/daya/small-models-touch.html)
+- [Proximity](https://vanipy.com/daya/small-models-proximity.html)
+- [Vision: a hand from the camera](https://vanipy.com/daya/small-models-vision.html)
+- [Sound effects](https://vanipy.com/daya/small-models-sfx.html)
+
 ## Honest limits
 
 - daya removes the need to write code, not the need to describe the

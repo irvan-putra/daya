@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proximity: infrared and time of flight | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Proximity: infrared and time of flight</h1>
+<p class="lede">A ball needs to know something is close before it is touched. There is no page here that can
+show you that, and the honest reason is not the model.</p>
+
+<div class="card">
+<h2>This page cannot read your proximity sensor</h2>
+<p class="facts"><span class="verdict no">No browser route.</span> No web API exposes a phone's proximity
+sensor, and phones have no time-of-flight sensor a page can address. That is a deliberate privacy decision by
+the browser vendors, not an oversight, and it is why this page has no demo button: a button that cannot work
+would be worse than none.</p>
+<p class="facts">A robot ball does not have this problem. Its proximity sensor belongs to its own
+microcontroller, which reads it directly and needs no permission from anyone.</p>
+</div>
+
+<div class="card">
+<h2>What the ball would use</h2>
+<dl class="spec">
+<dt>Time of flight</dt><dd>A small sensor that emits infrared pulses and times the return. It returns a distance in millimetres over I2C, tens of times a second. The VL53L0X class is the usual starting part; the exact range and accuracy are in that part's datasheet, not in this page.</dd>
+<dt>Reflective infrared</dt><dd>Cheaper and cruder: an emitter and a photodiode, giving "something is near" rather than a distance. A ball that only needs to know it is about to be grabbed can use this.</dd>
+<dt>Ultrasonic</dt><dd>The alternative when the target may be soft or dark, at the cost of a slower and wider reading.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why there is no model</h2>
+<p class="facts">Proximity is a number, not a perception problem. A reading in millimetres goes straight into
+the same threshold logic the motion page uses: closer than X for longer than Y means "about to be picked up".
+Adding a model to that would add latency and failure modes to a measurement that is already exact.</p>
+<p class="facts">A model would only earn its place for something the sensor cannot do alone: telling a hand
+from a table edge from a wall at the same distance. That is a classification over a few readings, and it is
+trained on the ball's own sensor, not downloaded.</p>
+</div>
+
+<div class="card">
+<h2>Where the small model is actually needed</h2>
+<p class="facts">The moment proximity becomes a model problem is when the sensor is replaced by a camera. Depth
+from a single frame is the model route: 27&nbsp;MB, Apache-2.0, about a second a frame in a browser, and it
+gives a distance for every pixel instead of one number. That is on the
+<a href="small-models-vision.html">vision page</a>; this page is what a five-dollar sensor does instead.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>

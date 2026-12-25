@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech in: a voice-activity gate and Whisper | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Speech in: a gate, then a recogniser</h1>
+<p class="lede">A companion ball cannot keep a 41&nbsp;MB recogniser running all day. The chain that works on a
+phone is a 2.2&nbsp;MB voice-activity detector that listens constantly and wakes the recogniser only when
+somebody speaks.</p>
+
+<div class="card">
+<h2>1. The gate: Silero VAD</h2>
+<p class="facts">2.2&nbsp;MB, 16&nbsp;kHz, one 512-sample frame at a time, no network after the first load.
+The bar below is the model's own speech probability for each 32&nbsp;ms frame. It runs as soon as you start.</p>
+<p>
+<button id="listen">Listen</button>
+<button id="stop" class="secondary" disabled>Stop</button>
+</p>
+<div class="bar"><span id="bar"></span></div>
+<p class="status" id="vad-status">Idle. Needs microphone permission.</p>
+<p class="facts" id="vad-log"></p>
+</div>
+
+<div class="card">
+<h2>2. The recogniser: Whisper tiny</h2>
+<p class="facts">39&nbsp;M parameters, 40.9&nbsp;MB quantised, MIT, multilingual. It loads only after the gate
+has heard speech, so opening this page does not download it. Expect short phrases: at tiny size it is a
+wake-word-grade recogniser, not dictation.</p>
+<p class="status" id="asr-status">Idle.</p>
+<pre id="asr-out" hidden></pre>
+</div>
+
+<div class="card">
+<h2>What it costs</h2>
+<dl class="spec">
+<dt>Gate</dt><dd>2,204,103 B, silero_vad.onnx. The repository's code is MIT; its own README labels the model downloads CC BY-NC 4.0, so treat the weights as non-commercial.</dd>
+<dt>Recogniser</dt><dd>40.9 MB quantised, MIT.</dd>
+<dt>Runtime</dt><dd>onnxruntime-web for the gate, transformers.js for the recogniser.</dd>
+<dt>What is not downloaded</dt><dd>Nothing until you press Listen; the recogniser waits for the first speech.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why the gate matters</h2>
+<p class="facts">Running the recogniser continuously would keep a phone's CPU busy and its battery warm for
+mostly silence. The gate costs 32&nbsp;ms of audio per decision and runs at a few percent of one core. This is
+the whole reason a small model chain beats one big model: the cheap model decides when the expensive one is
+worth starting.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script type="module">
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const VAD_URL = "https://raw.githubusercontent.com/snakers4/silero-vad/master/src/silero_vad/data/silero_vad.onnx";
+const CACHE = "daya-small-models-v1";
+const el = (id) => document.getElementById(id);
+
+let ortReady = false;
+function ort() {
+  if (!ortReady) {
+    ort.env.wasm.wasmPaths = ORT_URL;
+    ort.env.wasm.numThreads = 1;
+    ortReady = true;
+  }
+  return ort;
+}
+
+async function cachedBlob(url, onProgress) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url);
+  if (hit) return hit.blob();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  const blob = await res.blob();
+  await cache.put(url, new Response(blob));
+  onProgress?.(blob.size);
+  return blob;
+}
+
+let vadSession = null;
+let vadState = null;
+
+async function loadVad() {
+  if (vadSession) return vadSession;
+  el("vad-status").textContent = "Downloading the gate (2.2 MB)…";
+  const blob = await cachedBlob(VAD_URL, (size) => {
+    el("vad-status").textContent = `Gate downloaded (${(size / 1e6).toFixed(1)} MB).`;
+  });
+  const rt = ort();
+  vadSession = await rt.InferenceSession.create(await blob.arrayBuffer());
+  return vadSession;
+}
+
+function resetState() {
+  vadState = new Float32Array(2 * 1 * 128);
+}
+
+let audioCtx = null;
+let stream = null;
+let processor = null;
+let speaking = false;
+let speechFrames = 0;
+let silenceFrames = 0;
+const speechBuffer = [];
+
+async function listen() {
+  el("listen").disabled = true;
+  try {
+    await loadVad();
+    resetState();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx = new AudioContext({ sampleRate: 16000 });
+    const source = audioCtx.createMediaStreamSource(stream);
+    processor = audioCtx.createScriptProcessor(512, 1, 1);
+    processor.onaudioprocess = onAudio;
+    source.connect(processor);
+    processor.connect(audioCtx.destination);
+    el("stop").disabled = false;
+    el("vad-status").textContent = "Listening. Speak, and the bar will move.";
+    el("vad-log").textContent = "";
+    speechBuffer.length = 0;
+    speaking = false;
+    speechFrames = 0;
+    silenceFrames = 0;
+  } catch (err) {
+    el("vad-status").textContent = `Failed: ${err.message || err}`;
+    el("vad-status").classList.add("warn");
+    el("listen").disabled = false;
+  }
+}
+
+let frameBusy = false;
+async function onAudio(event) {
+  if (frameBusy || !vadSession) return;
+  frameBusy = true;
+  try {
+    await runFrame(event.inputBuffer.getChannelData(0).slice(0, 512));
+  } finally {
+    frameBusy = false;
+  }
+}
+
+async function runFrame(frame) {
+  const rt = ort();
+  const feeds = {
+    input: new rt.Tensor("float32", frame, [1, 512]),
+    state: new rt.Tensor("float32", vadState, [2, 1, 128]),
+    sr: new rt.Tensor("int64", BigInt64Array.from([16000n]))
+  };
+  const out = await vadSession.run(feeds);
+  vadState = out.stateN.data;
+  const prob = out.output.data[0];
+  el("bar").style.width = `${Math.round(prob * 100)}%`;
+
+  if (prob > 0.5) {
+    speechFrames += 1;
+    silenceFrames = 0;
+    speechBuffer.push(frame);
+    if (!speaking && speechFrames >= 3) {
+      speaking = true;
+      el("vad-log").textContent = "Speech started; buffering it for the recogniser.";
+    }
+  } else if (speaking) {
+    silenceFrames += 1;
+    speechBuffer.push(frame);
+    if (silenceFrames > 30) {
+      speaking = false;
+      const captured = speechBuffer.splice(0);
+      el("vad-log").textContent = `Speech ended after ${(captured.length * 512 / 16000).toFixed(1)} s; handing it to Whisper.`;
+      transcribe(captured);
+    }
+  } else {
+    speechFrames = 0;
+  }
+}
+
+function stopListening() {
+  if (processor) processor.disconnect();
+  if (audioCtx) audioCtx.close();
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  processor = null;
+  audioCtx = null;
+  stream = null;
+  el("stop").disabled = true;
+  el("listen").disabled = false;
+  el("bar").style.width = "0";
+  el("vad-status").textContent = "Stopped.";
+}
+
+let asr = null;
+async function loadAsr() {
+  if (asr) return asr;
+  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  env.allowLocalModels = false;
+  env.backends.onnx.wasm.numThreads = 1;
+  asr = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny", {
+    dtype: "q8",
+    device: "wasm",
+    progress_callback: (p) => {
+      if (p.status === "progress" && p.file && p.total) {
+        el("asr-status").textContent = `Downloading ${p.file}: ${(p.loaded / 1e6).toFixed(1)} of ${(p.total / 1e6).toFixed(1)} MB…`;
+      }
+    }
+  });
+  return asr;
+}
+
+async function transcribe(frames) {
+  const out = el("asr-out");
+  out.hidden = true;
+  try {
+    const total = frames.reduce((n, f) => n + f.length, 0);
+    const audio = new Float32Array(total);
+    let offset = 0;
+    for (const f of frames) {
+      audio.set(f, offset);
+      offset += f.length;
+    }
+    const model = await loadAsr();
+    el("asr-status").textContent = "Transcribing on one thread…";
+    const started = performance.now();
+    const result = await model(audio, { task: "transcribe" });
+    out.textContent = (result.text || "").trim() || "(nothing recognised)";
+    out.hidden = false;
+    el("asr-status").textContent = `${(total / 16000).toFixed(1)} s of audio in ${((performance.now() - started) / 1000).toFixed(1)} s of compute.`;
+  } catch (err) {
+    el("asr-status").textContent = `Failed: ${err.message || err}`;
+    el("asr-status").classList.add("warn");
+  }
+}
+
+el("listen").addEventListener("click", listen);
+el("stop").addEventListener("click", stopListening);
+</script>
+</body>
+</html>

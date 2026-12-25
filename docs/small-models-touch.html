@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touch and pressure | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Touch and pressure</h1>
+<p class="lede">A ball that is picked up should know it. On a phone, touch position is always available and
+pressure only sometimes. On the robot itself, touch is its own sensors, and the model for it, if any, is
+trained on that ball's own pads.</p>
+
+<div class="card">
+<h2>Run it here</h2>
+<p class="facts">Touch the pad with one finger, then two. Pressure is reported only where the platform exposes
+it (iOS does; Android Chrome reports 0).</p>
+<div id="pad" style="border:1px solid #cbd2d9;border-radius:0.6rem;background:#fff;height:14rem;position:relative;overflow:hidden;touch-action:none;">
+<canvas id="canvas" style="position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0.6rem;"></canvas>
+</div>
+<p class="status" id="status">Waiting for a touch.</p>
+<dl class="spec">
+<dt>Touches now</dt><dd id="count">0</dd>
+<dt>Pressure reported</dt><dd id="force">—</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>What the phone gives and what it does not</h2>
+<dl class="spec">
+<dt>Position</dt><dd>Always. Every touch event carries coordinates, and multi-touch carries one entry per finger.</dd>
+<dt>Pressure</dt><dd>Only where the platform fills in <code>Touch.force</code>. iOS does. Android Chrome reports 0, so the same page cannot feel how hard you press on most phones.</dd>
+<dt>What a page can never do</dt><dd>Read a robot's own pads. A page runs in the phone's browser; the ball's sensors belong to the ball's microcontroller.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>What the ball would use instead</h2>
+<p class="facts">Force-sensitive resistors or capacitive pads on the shell, read as an analogue voltage. That
+signal is a few numbers per pad per frame, and the useful models are tiny: a threshold for "being held", and
+for anything richer (a squeeze pattern, a stroke) a classifier trained on that ball's own recordings, because
+no pretrained model knows the shape of this shell or the strength of this person's hand.</p>
+<p class="facts">This is the second modality where the honest answer is "no pretrained model, and it does not
+need one": touch is a sensor problem before it is a model problem.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script type="module">
+const pad = document.getElementById("pad");
+const canvas = document.getElementById("canvas");
+const status = document.getElementById("status");
+const ctx = canvas.getContext("2d");
+let points = [];
+
+function resize() {
+  const rect = pad.getBoundingClientRect();
+  canvas.width = Math.round(rect.width * devicePixelRatio);
+  canvas.height = Math.round(rect.height * devicePixelRatio);
+  draw();
+}
+
+function draw() {
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const rect = pad.getBoundingClientRect();
+  ctx.strokeStyle = "#e4e7eb";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < rect.width; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, rect.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < rect.height; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(rect.width, y);
+    ctx.stroke();
+  }
+  for (const p of points) {
+    const r = 12 + p.force * 28;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(79,70,229,${0.18 + p.force * 0.4})`;
+    ctx.fill();
+    ctx.strokeStyle = "#4f46e5";
+    ctx.stroke();
+    ctx.fillStyle = "#1f2933";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(`id ${p.id}${p.force ? ` · ${p.force.toFixed(2)}` : ""}`, p.x + r + 4, p.y + 4);
+  }
+}
+
+function read(event) {
+  const rect = pad.getBoundingClientRect();
+  const list = event.touches ? [...event.touches] : event.pointerId !== undefined ? [event] : [];
+  points = list.map((t) => ({
+    id: t.identifier !== undefined ? t.identifier : t.pointerId,
+    x: t.clientX - rect.left,
+    y: t.clientY - rect.top,
+    force: typeof t.force === "number" ? t.force : 0
+  }));
+  document.getElementById("count").textContent = String(points.length);
+  const forces = points.map((p) => p.force).filter((f) => f > 0);
+  document.getElementById("force").textContent = forces.length
+    ? forces.map((f) => f.toFixed(2)).join(", ")
+    : "not reported on this device";
+  if (points.length) status.textContent = `${points.length} touch${points.length > 1 ? "es" : ""} on the pad.`;
+  draw();
+}
+
+pad.addEventListener("touchstart", (e) => { e.preventDefault(); read(e); }, { passive: false });
+pad.addEventListener("touchmove", (e) => { e.preventDefault(); read(e); }, { passive: false });
+pad.addEventListener("touchend", (e) => { e.preventDefault(); read(e); }, { passive: false });
+pad.addEventListener("touchcancel", (e) => { e.preventDefault(); read(e); }, { passive: false });
+pad.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") read(e); });
+pad.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && e.buttons) read(e); });
+pad.addEventListener("pointerup", () => { points = []; document.getElementById("count").textContent = "0"; draw(); });
+
+window.addEventListener("resize", resize);
+resize();
+</script>
+</body>
+</html>

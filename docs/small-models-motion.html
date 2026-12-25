@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion from the IMU | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Motion: picked up, held, thrown</h1>
+<p class="lede">The first thing a companion ball has to know is what is happening to it. That comes from the
+phone's accelerometer and gyroscope, and it needs no model at all: three thresholds and a hold time separate
+still, picked up, held and thrown.</p>
+
+<div class="card">
+<h2>Run it here</h2>
+<p class="facts">Open this page on a phone. On a laptop with no motion sensor the readings stay at zero, which
+is the page telling you the truth rather than failing.</p>
+<p><button id="enable">Start reading the sensor</button></p>
+<p class="status" id="status">Idle. Nothing is read until you press the button.</p>
+<div class="bar"><span id="bar"></span></div>
+<dl class="spec">
+<dt>State</dt><dd id="state">—</dd>
+<dt>Acceleration</dt><dd id="accel">—</dd>
+<dt>Rotation</dt><dd id="gyro">—</dd>
+<dt>Events seen</dt><dd id="events">none yet</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why there is no model here</h2>
+<p class="facts">A learned activity recogniser for an IMU is a 1D convolutional network under a megabyte, and
+it is trained per device because every sensor has its own bias and every ball its own mass. For four states
+that a person can name in one sentence, a threshold gate is smaller, faster, debuggable, and it cannot
+hallucinate a state that is not happening. That is the honest answer for this modality: the small model that
+works is smaller than the code around it.</p>
+<p class="facts">Where a learned model does earn its place: recognising a <em>gesture vocabulary</em> (a shake,
+a twist, a tap pattern) across many users, or spotting a fall. Those want data from the actual device, and no
+pretrained file on a model hub can give you that.</p>
+</div>
+
+<div class="card">
+<h2>What the ball would use instead</h2>
+<dl class="spec">
+<dt>Sensor</dt><dd>An accelerometer and gyroscope, the same pair a phone has, at 50&ndash;100&nbsp;Hz.</dd>
+<dt>States</dt><dd>Still, picked up (a sustained change in orientation plus a bump), held (small movement, gravity vector steady), thrown (near-zero acceleration for a moment, then a large spike on landing).</dd>
+<dt>Cost</dt><dd>No download, no model, a few hundred bytes of code, and it runs on the microcontroller that reads the sensor.</dd>
+</dl>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script type="module">
+const el = (id) => document.getElementById(id);
+let running = false;
+let last = { accel: 0, gyro: 0 };
+const seen = new Set();
+let stillSince = 0;
+let state = "unknown";
+
+function setStatus(text, warn) {
+  el("status").textContent = text;
+  el("status").classList.toggle("warn", Boolean(warn));
+}
+
+function classify(magnitude, linear, rotation, now) {
+  if (magnitude < 3 && linear > 0.5) return "thrown or falling";
+  if (linear > 12) return "bumped";
+  if (linear > 2.5) return "moving";
+  if (linear < 0.6) {
+    if (!stillSince) stillSince = now;
+    return now - stillSince > 900 ? "still" : state === "still" ? "still" : "held";
+  }
+  stillSince = 0;
+  return rotation > 40 ? "turned" : "held";
+}
+
+function onMotion(event) {
+  const a = event.accelerationIncludingGravity || {};
+  const lin = event.acceleration || {};
+  const rot = event.rotationRate || {};
+  const ax = a.x || 0;
+  const ay = a.y || 0;
+  const az = a.z || 0;
+  const magnitude = Math.sqrt(ax * ax + ay * ay + az * az);
+  const linear = Math.sqrt((lin.x || 0) ** 2 + (lin.y || 0) ** 2 + (lin.z || 0) ** 2);
+  const rotation = Math.sqrt((rot.alpha || 0) ** 2 + (rot.beta || 0) ** 2 + (rot.gamma || 0) ** 2);
+  const now = performance.now();
+
+  const next = classify(magnitude, linear, rotation, now);
+  if (next !== state) {
+    if (state !== "unknown") seen.add(next);
+    state = next;
+    el("state").textContent = state;
+    el("events").textContent = seen.size ? [...seen].join(", ") : "none yet";
+  }
+  el("accel").textContent = `${magnitude.toFixed(2)} m/s² total, ${linear.toFixed(2)} without gravity`;
+  el("gyro").textContent = `${rotation.toFixed(1)} °/s`;
+  el("bar").style.width = `${Math.min(100, Math.round((linear / 20) * 100))}%`;
+  last = { accel: magnitude, gyro: rotation };
+}
+
+async function enable() {
+  try {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      const answer = await DeviceMotionEvent.requestPermission();
+      if (answer !== "granted") {
+        setStatus("The browser refused access to the motion sensor.", true);
+        return;
+      }
+    }
+    if (typeof DeviceMotionEvent === "undefined") {
+      setStatus("This browser has no motion sensor API.", true);
+      return;
+    }
+    window.addEventListener("devicemotion", onMotion);
+    running = true;
+    el("enable").disabled = true;
+    setStatus("Reading. Move the phone and the state above will change.");
+    setTimeout(() => {
+      if (running && last.accel === 0) {
+        setStatus("No readings arrived: this device has no motion sensor, or it is blocked. The page is working; the sensor is not there.", true);
+      }
+    }, 2500);
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+  }
+}
+
+el("enable").addEventListener("click", enable);
+</script>
+</body>
+</html>

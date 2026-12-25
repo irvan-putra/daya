@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound effects for feedback | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Sound effects: the small answer is not a model</h1>
+<p class="lede">A ball that chirps when it is picked up needs about a fifth of a second of sound. The
+generative models that could invent that sound start at 1.7&nbsp;GB and want a GPU. The thing that actually
+ships is a few hundred bytes of synthesis.</p>
+
+<div class="card">
+<h2>Hear it</h2>
+<p class="facts">Four sounds a companion ball would use, generated live by WebAudio as you press. No download,
+no model, no file.</p>
+<p>
+<button data-sound="picked">Picked up</button>
+<button data-sound="happy">Happy</button>
+<button data-sound="purr">Purr</button>
+<button data-sound="sad">Not happy</button>
+</p>
+<p class="status" id="status">Press one.</p>
+</div>
+
+<div class="card">
+<h2>What it costs</h2>
+<dl class="spec">
+<dt>Download</dt><dd>Zero bytes. The sounds are an oscillator, a gain envelope and a filter, described in about forty lines below.</dd>
+<dt>Licence</dt><dd>Nothing to license: it is arithmetic.</dd>
+<dt>Latency</dt><dd>One audio buffer, a few milliseconds. A model would add a forward pass, and on a phone that is hundreds of milliseconds before the first sample.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>The generative version, for comparison</h2>
+<dl class="spec">
+<dt>Stable Audio Open Small</dt><dd>1,676.8 MB of weights (model.safetensors), Stability's own licence. Desktop GPU. Seconds per clip.</dd>
+<dt>MusicGen small</dt><dd>2,364.4 MB, CC-BY-NC-4.0. Laptop or GPU.</dd>
+<dt>The gap</dt><dd>Three orders of magnitude in size, and the small end of generative audio is still not a phone model. For feedback sounds the model is the wrong tool, not a future upgrade.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Where a model would earn its place</h2>
+<p class="facts">When the sound has to carry meaning a person would notice: a voice-like reaction, a short
+musical phrase that matches a mood, or a sound designed for a specific object. Even then the practical shape
+is generate once, on a machine, and ship the WAV: the ball plays files, it does not run a generator.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+
+<script type="module">
+const el = (id) => document.getElementById(id);
+let ctx = null;
+function audio() {
+  if (!ctx) ctx = new AudioContext();
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+
+function tone(freq, start, duration, type = "sine", peak = 0.25) {
+  const c = audio();
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(peak, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(gain).connect(c.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+  return osc;
+}
+
+function glide(from, to, duration, type = "sine", peak = 0.2) {
+  const c = audio();
+  const now = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, now);
+  osc.frequency.exponentialRampToValueAtTime(to, now + duration);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+const sounds = {
+  picked() {
+    glide(520, 880, 0.16, "triangle", 0.22);
+  },
+  happy() {
+    const c = audio();
+    const now = c.currentTime;
+    [660, 880, 1174].forEach((f, i) => tone(f, now + i * 0.09, 0.16, "sine", 0.2));
+  },
+  purr() {
+    const c = audio();
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    const lfo = c.createOscillator();
+    const lfoGain = c.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(90, now);
+    lfo.frequency.setValueAtTime(22, now);
+    lfoGain.gain.setValueAtTime(18, now);
+    lfo.connect(lfoGain).connect(osc.frequency);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.1);
+    gain.gain.linearRampToValueAtTime(0.0001, now + 1.1);
+    osc.connect(gain).connect(c.destination);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 1.15);
+    lfo.stop(now + 1.15);
+  },
+  sad() {
+    glide(420, 190, 0.45, "sawtooth", 0.16);
+  }
+};
+
+for (const button of document.querySelectorAll("button[data-sound]")) {
+  button.addEventListener("click", () => {
+    const name = button.dataset.sound;
+    sounds[name]();
+    el("status").textContent = `Played "${button.textContent}". Nothing was downloaded to do it.`;
+  });
+}
+</script>
+</body>
+</html>
