@@ -126,18 +126,28 @@ async function loadVad(statusNode) {
   return vadSession;
 }
 
+let vadContext = null;
+
 function resetState() {
   vadState = new Float32Array(2 * 1 * 128);
+  // Silero carries 64 samples of the previous chunk into the next one: the model
+  // takes 576 samples at 16 kHz, not 512. Feeding it 512 returns "no speech"
+  // for real speech, silently.
+  vadContext = new Float32Array(64);
 }
 
 async function gateFrame(frame) {
   const rt = getOrt();
+  const input = new Float32Array(576);
+  input.set(vadContext, 0);
+  input.set(frame.subarray(0, 512), 64);
   const out = await vadSession.run({
-    input: new rt.Tensor("float32", frame, [1, 512]),
+    input: new rt.Tensor("float32", input, [1, 576]),
     state: new rt.Tensor("float32", vadState, [2, 1, 128]),
     sr: new rt.Tensor("int64", BigInt64Array.from([16000n]))
   });
   vadState = out.stateN.data;
+  vadContext = input.slice(512);
   return out.output.data[0];
 }
 
