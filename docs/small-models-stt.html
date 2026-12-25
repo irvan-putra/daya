@@ -25,7 +25,11 @@ your device, which is the one step only a phone can close.</p>
 recogniser.</p>
 <div class="bar"><span id="sim-bar"></span></div>
 <p class="facts" id="sim-log"></p>
+<p class="facts" id="sim-reference"></p>
 <pre id="sim-out" hidden></pre>
+<p class="facts">Whisper tiny is 39&nbsp;M parameters and strong in English; on Indonesian it is weak, and the
+transcript above will show that. The demo proves the chain runs end to end, not that the words come back
+right. A larger Whisper, or a recogniser trained on Indonesian, is the fix, and both cost more than 41&nbsp;MB.</p>
 </div>
 
 <div class="card">
@@ -171,11 +175,12 @@ async function loadAsr(statusNode) {
   return asr;
 }
 
-async function transcribe(samples, statusNode, outNode) {
+async function transcribe(samples, statusNode, outNode, language) {
   const model = await loadAsr(statusNode);
   statusNode.textContent = "Transcribing on one thread…";
   const started = performance.now();
-  const result = await model(samples, { task: "transcribe" });
+  const options = language ? { task: "transcribe", language } : { task: "transcribe" };
+  const result = await model(samples, options);
   const text = (result.text || "").trim();
   outNode.textContent = text || "(nothing recognised)";
   outNode.hidden = false;
@@ -303,6 +308,7 @@ el("simulate").addEventListener("click", async () => {
     const { samples, rate } = await piperClip(status);
     const seconds = (samples.length / rate).toFixed(2);
     log.textContent = `Piper produced ${seconds} s at ${rate} Hz, peak-normalised before the gate. Now the gate reads it, 32 ms at a time.`;
+    el("sim-reference").textContent = `What Piper said: “${PIPER_VOICE.text}”`;
 
     await loadVad(status);
     resetState();
@@ -336,7 +342,7 @@ el("simulate").addEventListener("click", async () => {
 
     const captured = new Float32Array(kept);
     status.textContent = "Handing the gated audio to Whisper…";
-    await transcribe(captured, status, out);
+    await transcribe(captured, status, out, "indonesian");
     status.textContent += " (simulated input: the microphone was not involved.)";
   } catch (err) {
     status.textContent = `Failed: ${err.message || err}`;
