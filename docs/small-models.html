@@ -36,20 +36,24 @@ synthesised on the CPU with no service. <em>Verified in a browser on 25 December
 
 <div class="entry">
 <h3><a href="small-models-stt.html">Speech in: a gate, then Whisper</a></h3>
-<p class="facts"><span class="verdict yes">Runs here.</span> A 2.2&nbsp;MB voice-activity detector listens
-constantly and wakes a 40.9&nbsp;MB recogniser only when somebody speaks.</p>
+<p class="facts"><span class="verdict yes">Runs in a browser with a microphone.</span> A 2.2&nbsp;MB
+voice-activity detector listens constantly and wakes a 40.9&nbsp;MB recogniser only when somebody speaks.
+<em>Gate and recogniser verified loading on 25 December 2026; the test browser has no microphone, so the
+speech-to-text round trip was not watched here.</em></p>
 </div>
 
 <div class="entry">
 <h3><a href="small-models-motion.html">Motion from the IMU</a></h3>
 <p class="facts"><span class="verdict yes">Runs on a phone.</span> Picked up, held and thrown, from the
-accelerometer and gyroscope, with no model at all. The page says why a model would be the wrong tool here.</p>
+accelerometer and gyroscope, with no model at all. The page says why a model would be the wrong tool here.
+<em>Not yet watched on a phone: this browser has no motion sensor.</em></p>
 </div>
 
 <div class="entry">
 <h3><a href="small-models-touch.html">Touch and pressure</a></h3>
 <p class="facts"><span class="verdict yes">Runs on a phone.</span> Touch position always, pressure where the
-platform exposes it, and what a ball's own pads would do instead.</p>
+platform exposes it, and what a ball's own pads would do instead. <em>Pointer input works here; real
+multi-touch needs the phone.</em></p>
 </div>
 
 <div class="entry">
@@ -60,14 +64,16 @@ time-of-flight sensor. What the robot's own sensor returns, and why no model is 
 
 <div class="entry">
 <h3><a href="small-models-vision.html">Vision: a hand or a face from the camera</a></h3>
-<p class="facts"><span class="verdict yes">Runs here.</span> 7.8&nbsp;MB of hand landmarks, real time, on the
-camera, in the page.</p>
+<p class="facts"><span class="verdict yes">Runs in a browser with a camera.</span> 7.8&nbsp;MB of hand
+landmarks, real time, on the camera, in the page. <em>Verified loading on 25 December 2026; the test browser
+has no camera, so no hand was tracked here yet.</em></p>
 </div>
 
 <div class="entry">
 <h3><a href="small-models-sfx.html">Sound effects for feedback</a></h3>
 <p class="facts"><span class="verdict no">No small generative model.</span> Synthesised feedback costs no
-download; the generative version of this starts at 1.7&nbsp;GB. You can hear both answers.</p>
+download; the generative version of this starts at 1.7&nbsp;GB. <em>The synthesis was run here on 25 December
+2026 and needs no download.</em></p>
 </div>
 </div>
 
