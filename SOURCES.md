@@ -15,3 +15,13 @@ was fetched once on 21 December 2026.
 - 25 November 2026: <https://greydanus.github.io/2026/11/12/pengpt> - PenGPT: A Generative Transformer for Handwriting and Sketches. Used in `experiments/pengpt-handwriting/README.md`.
 - 21 November 2026: <https://thinkingmachines.ai/news/inkling-2-mini> - Introducing Inkling 2 Mini - Thinking Machines Lab. Not used in this repo.
 - 20 November 2026: <https://github.com/OHF-Voice/piper1-gpl> - OHF-Voice/piper1-gpl on GitHub. Used in `README.md`, `old-details.md`.
+
+## Small-model pages
+
+Sizes, licences and links on `docs/small-models-*.html` were read from each model's own published files on
+25 December 2026; the survey in issue #26 records them. Two third-party assets are used by those pages:
+
+- `docs/hand-sample.jpg` — “Left-palm” by 些細な日常, from Wikimedia Commons
+  (https://commons.wikimedia.org/wiki/File:Left-palm.jpg), licensed CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0), resized to 960&times;540. Used unmodified apart from the
+  resize, on the vision page as a sample image for the MediaPipe hand landmarker.
