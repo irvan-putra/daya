@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video generation: nothing small works | daya small models</title>
+<link rel="stylesheet" href="small-models.css">
+</head>
+<body>
+<main>
+<nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
+<h1>Video generation: nothing small works</h1>
+<p class="lede">Not on a phone, not in a browser, and not on a laptop without a GPU. The smallest open text-to-video
+model that produces something watchable is 17 GB of files.</p>
+
+<div class="card">
+<h2>The smallest things that do work</h2>
+<dl class="spec">
+<dt>Wan 2.1 T2V 1.3B</dt><dd>17,573.8 MB in total: text encoder 11,361.9 MB, diffusion model 5,676.1 MB, VAE 507.6 MB. Apache-2.0. Desktop GPU, minutes per few seconds of video.</dd>
+<dt>LTX-Video</dt><dd>Licensed under Stability's own terms ("other" on the model card), a desktop GPU. File sizes not checked here, so no number is claimed.</dd>
+<dt>Against the stills page</dt><dd>The smallest image model is 1 GB. Video multiplies that by a temporal model and by a text encoder that is itself 11 GB in the smallest open release.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h2>Why video is harder than images, in one line</h2>
+<p class="facts">A still image has to be plausible once. A video has to stay plausible from frame to frame,
+which means the model has to carry state, and state is what makes a network big. There is no known small
+model that does this well: every "small" video model is small relative to the 10-billion-parameter ones, not
+small in the sense this page uses.</p>
+</div>
+
+<div class="card">
+<h2>What a phone can do instead</h2>
+<p class="facts">Read video, rather than generate it. A 6.5 MB detector and a tracker can follow an object
+through a clip in real time, and a 27.3 MB depth model gives a per-frame depth map. That is the
+<a href="small-models-vision.html">vision page</a>, and it is the direction where small models actually work:
+parsing, not generating.</p>
+</div>
+
+<footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+</main>
+</body>
+</html>
