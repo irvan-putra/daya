@@ -283,6 +283,8 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
   Tracked as [issue #27](https://github.com/irvan-putra/daya/issues/27).
 
 - [#26 Small non-LLM model demos in the page, Piper first](https://github.com/irvan-putra/daya/issues/26)
+- **A wake-word demo in the page (idea).** 3.3 MB of openWakeWord, running on two clips in the browser, so the page can show a wake word without a server. Tracked as [issue #28](https://github.com/irvan-putra/daya/issues/28).
+- **A time-series demo in the page (idea).** PatchTST at 0.8 MB, forecasting real air temperature on the page. Tracked as [issue #29](https://github.com/irvan-putra/daya/issues/29).
 
 ## Small models that are not language models
 
