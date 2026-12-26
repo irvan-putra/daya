@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   python:
@@ -37,3 +37,25 @@ jobs:
         run: python3 -m pip install --quiet -r requirements-dev.txt
       - name: Lint, format, tests under coverage
         run: sh tools/check.sh
+      - name: Record this run's coverage in the repository
+        # The history lives where the work does: each repository with a gate writes its own
+        # point in its own run, and patuh reads those public files. One point per run, keyed on
+        # the run id. always(): a repository below its gate is the one whose history matters most.
+        # Not on pull_request: a PR head is a merge commit in a detached checkout.
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          python3 -m coverage json -o coverage.json
+          test -f coverage.json || { echo "no coverage json found, so nothing was recorded"; exit 1; }
+          python3 ci/coverage_point.py --coverage-json coverage.json
+          git config user.name irvan-putra
+          git config user.email irvan.putra@gmail.com
+          git add coverage-history.json
+          if git diff --cached --quiet; then echo "this run is already recorded"; exit 0; fi
+          git commit -q -m "chore: record this run's coverage"
+          if git push -q; then echo pushed; exit 0; fi
+          git fetch -q origin main
+          git checkout -q origin/main -- coverage-history.json
+          python3 ci/coverage_point.py --coverage-json coverage.json
+          git add coverage-history.json
+          git commit -q -m "chore: record this run's coverage" || true
+          git push
