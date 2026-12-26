@@ -29,4 +29,7 @@ Sizes, licences and links on `docs/small-models-*.html` were read from each mode
   [dscripka/openWakeWord](https://github.com/dscripka/openWakeWord/tree/main/tests/data) (`alexa_test.wav` and
   `hey_mycroft_test.wav`), from a repository licensed Apache-2.0, copied unmodified at 16 kHz mono. Used on the
   wake-word page as the positive and the negative clip for the three-model chain.
-
+- The temperature series on `docs/small-models-timeseries.html` — 1,778 hourly values of the `T` channel of the
+  [UCI Air Quality dataset](https://archive.ics.uci.edu/dataset/360/air+quality) (Saverio Vito, 2008,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), 1 October to 14 December 2004, carried inline in
+  the page and used unmodified: the dataset's `-200` missing markers dropped, the longest unbroken run taken.
