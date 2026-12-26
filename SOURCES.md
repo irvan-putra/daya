@@ -25,3 +25,8 @@ Sizes, licences and links on `docs/small-models-*.html` were read from each mode
   (https://commons.wikimedia.org/wiki/File:Left-palm.jpg), licensed CC BY-SA 4.0
   (https://creativecommons.org/licenses/by-sa/4.0), resized to 960&times;540. Used unmodified apart from the
   resize, on the vision page as a sample image for the MediaPipe hand landmarker.
+- `docs/wakeword-alexa.wav` and `docs/wakeword-hey-mycroft.wav` — the two test clips from
+  [dscripka/openWakeWord](https://github.com/dscripka/openWakeWord/tree/main/tests/data) (`alexa_test.wav` and
+  `hey_mycroft_test.wav`), from a repository licensed Apache-2.0, copied unmodified at 16 kHz mono. Used on the
+  wake-word page as the positive and the negative clip for the three-model chain.
+
