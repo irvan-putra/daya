@@ -38,14 +38,16 @@ synthesised on the CPU with no service. <em>Verified in a browser on 25 December
 <h3><a href="small-models-stt.html">Speech in: a gate, then Whisper</a></h3>
 <p class="facts"><span class="verdict yes">Runs in a browser with a microphone.</span> A 2.2&nbsp;MB
 voice-activity detector listens constantly and wakes a 40.9&nbsp;MB recogniser only when somebody speaks.
-<em>Both models verified loading; the test browser has no microphone, so the round trip was not watched.</em></p>
+<em>Simulated input runs here: a Piper clip through the same gate and recogniser, measured on 25 December
+2026 — gate peak 1.00, one word wrong in the transcript. The microphone itself is still the step only a phone
+can close.</em></p>
 </div>
 
 <div class="entry">
 <h3><a href="small-models-motion.html">Motion from the IMU</a></h3>
 <p class="facts"><span class="verdict yes">Runs on a phone.</span> Picked up, held and thrown, from the
-accelerometer and gyroscope, with no model at all. <em>Not yet watched on a phone: this browser has no motion
-sensor.</em></p>
+accelerometer and gyroscope, with no model at all. <em>Simulated input runs here: a recorded
+pick-up, hold and throw replayed through the same thresholds. The sensor itself still needs the phone.</em></p>
 </div>
 
 <div class="entry">
@@ -63,7 +65,8 @@ time-of-flight sensor. What the robot's own sensor returns, and why no model is 
 <div class="entry">
 <h3><a href="small-models-vision.html">Vision: a hand or a face from the camera</a></h3>
 <p class="facts"><span class="verdict yes">Runs in a browser with a camera.</span> 7.8&nbsp;MB of hand
-landmarks, real time. <em>Model verified loading; no camera in the test browser.</em></p>
+landmarks, real time. <em>Simulated input runs here: the licensed sample photo finds one hand in 0.06 s on
+the CPU. The camera itself still needs the device.</em></p>
 </div>
 
 <div class="entry">
@@ -103,7 +106,8 @@ model; a few classes trained on the device beat it at the job that matters.</p>
 <div class="entry">
 <h3><a href="small-models-vision-video.html">Vision on video, not frames</a></h3>
 <p class="facts"><span class="verdict yes">Tracking works.</span> A 6.5&nbsp;MB detector plus a tracker carries
-identity through a clip; a video-language model does not exist at this size.</p>
+identity through a clip; a video-language model does not exist at this size. <em>Simulated input runs on the
+page: 120 frames, one hand tracked through all of them, 24.6 frames a second on the CPU.</em></p>
 </div>
 
 <div class="entry">
