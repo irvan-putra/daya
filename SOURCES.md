@@ -14,7 +14,7 @@ was fetched once on 21 December 2026.
 
 - 25 November 2026: <https://greydanus.github.io/2026/11/12/pengpt> - PenGPT: A Generative Transformer for Handwriting and Sketches. Used in `experiments/pengpt-handwriting/README.md`.
 - 21 November 2026: <https://thinkingmachines.ai/news/inkling-2-mini> - Introducing Inkling 2 Mini - Thinking Machines Lab. Not used in this repo.
-- 20 November 2026: <https://github.com/OHF-Voice/piper1-gpl> - OHF-Voice/piper1-gpl on GitHub. Used in `README.md`, `old-details.md`.
+- 20 November 2026: <https://github.com/OHF-Voice/piper1-gpl> - OHF-Voice/piper1-gpl on GitHub. Used in `README.md`.
 
 ## Small-model pages
 
