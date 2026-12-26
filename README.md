@@ -40,9 +40,9 @@ sh tools/check.sh
 It lints and formats with ruff, type-checks with pyright, then runs the
 tests under coverage and fails below **100%** of `dayalib/`. No exclusions,
 no ignore list: a new module or a new branch arrives with its test. The
-three Chrome-driven scripts under `tests/browser_test*.py` are not pytest
-tests; they run directly (`python3 tests/browser_test.py`) and need a
-browser.
+three Chrome-driven suites under `tests/browser_test*.mjs` are not pytest
+tests; they run directly (`node tests/browser_test.mjs`) and need a browser
+and Node 22 or newer.
 
 ## How it works
 
@@ -352,10 +352,18 @@ injection (including a seeded adversarial fuzz), bounds, and the CLI.
 
 Live-browser interaction tests (counter, quiz right and wrong, timer
 start/pause/resume/expiry/restart/reset, todo add/toggle/archive/
-restore and storage load/save) run in headless Chrome:
+restore and storage load/save) run in headless Chrome, driven from Node:
 
 ```sh
-python3 tests/browser_test.py
+node tests/browser_test.mjs
+```
+
+The compose page has a parity suite that replays the fixtures
+`tests/generate_compose_fixtures.py` writes against the browser port of
+the parser and the validator, and checks the page's own routes:
+
+```sh
+node tests/browser_test_compose.mjs
 ```
 
 The tindak-view pack has its own browser suite against a mock
@@ -363,8 +371,13 @@ controller (loading and ready states, rendering, add/done commands,
 markup-injection safety):
 
 ```sh
-python3 tests/browser_test_view.py
+node tests/browser_test_view.mjs
 ```
+
+Each run prints the checks it made and then the ranges V8 executed in the
+page's own scripts, for example `browser coverage (web): 1 scripts, ranges
+50/61`. The files the harness injects to drive the page are left out of
+that figure, so the number is the page, not the test.
 
 ## Related: text to speech (reference only)
 
