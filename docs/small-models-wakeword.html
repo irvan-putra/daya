@@ -14,9 +14,38 @@
 This is the cheapest job in the whole set, and it is the one that makes the expensive models affordable.</p>
 
 <div class="card">
+<h2>Run it here</h2>
+<p class="facts">Three files, 3.3&nbsp;MB in total, downloaded once and kept by the browser. Nothing loads until
+you press the button. Two clips from openWakeWord's own tests go through the same chain: one says
+&ldquo;Alexa&rdquo;, and one says &ldquo;Hey Mycroft&rdquo; as the negative control.</p>
+<p><button id="load">Load the detector (3.3&nbsp;MB)</button></p>
+<p>
+<button id="run-alexa" class="secondary" disabled>Run the &ldquo;Alexa&rdquo; clip</button>
+<button id="run-other" class="secondary" disabled>Run the &ldquo;Hey Mycroft&rdquo; clip</button>
+</p>
+<canvas id="trace" width="640" height="200"></canvas>
+<p class="status" id="status">Idle.</p>
+<p class="facts" id="result">—</p>
+</div>
+
+<div class="card">
+<h2>Then listen on a microphone</h2>
+<p class="facts">The same three files, one 80&nbsp;ms chunk at a time from the microphone, with no network after
+the first load. The bar is the wake model's own score for the last sixteen embeddings; it turns green when the
+score passes 0.5, which is openWakeWord's default threshold.</p>
+<p>
+<button id="listen">Listen</button>
+<button id="stop" class="secondary" disabled>Stop</button>
+</p>
+<div class="bar"><span id="bar"></span></div>
+<p class="status" id="mic-status">Idle. Needs microphone permission.</p>
+<p class="facts" id="mic-log"></p>
+</div>
+
+<div class="card">
 <h2>What exists</h2>
 <dl class="spec">
-<dt><a href="https://github.com/dscripka/openWakeWord">openWakeWord</a></dt><dd><a href="https://github.com/dscripka/openWakeWord/blob/main/LICENSE">Apache-2.0</a>. The <a href="https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/alexa_v0.1.onnx">model file</a> I checked is 854,246 B (854 kB) for a single wake phrase, and it runs on a CPU at a fraction of a core.</dd>
+<dt><a href="https://github.com/dscripka/openWakeWord">openWakeWord</a></dt><dd><a href="https://github.com/dscripka/openWakeWord/blob/main/LICENSE">Apache-2.0</a>. The <a href="https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/alexa_v0.1.onnx">model file</a> is 854,246 B (854&nbsp;kB) for a single wake phrase, and the two files that feed it are 1,087,958 B (the melspectrogram) and 1,326,578 B (the speech embedding). The page above runs all three: 3,268,782 B, and a fraction of a core per 80&nbsp;ms chunk.</dd>
 <dt><a href="https://github.com/snakers4/silero-vad">Silero VAD</a></dt><dd>2,204,103 B, on the <a href="small-models-stt.html">speech-in page</a>. Not a wake word, but the gate in front of one: it decides whether there is speech at all.</dd>
 <dt>Proprietary options</dt><dd><a href="https://picovoice.ai/products/porcupine/">Porcupine</a> and similar are small and well engineered, and they come with a licence and often a per-device fee. That is a business decision, not a technical one.</dd>
 </dl>
@@ -25,7 +54,7 @@ This is the cheapest job in the whole set, and it is the one that makes the expe
 <div class="card">
 <h2>How it fits with the rest</h2>
 <p class="facts">Three stages, each smaller than the next is expensive: a 2.2&nbsp;MB gate asks "is anyone
-speaking", an 854&nbsp;kB wake word asks "was that my name", and only then does a 40.9&nbsp;MB recogniser run.
+speaking", a 3.3&nbsp;MB wake word chain asks "was that my name", and only then does a 40.9&nbsp;MB recogniser run.
 That chain is how a battery-powered device listens for hours without a server, and it is the clearest example
 of why small models matter: they are the ones that decide when to spend.</p>
 </div>
@@ -34,12 +63,368 @@ of why small models matter: they are the ones that decide when to spend.</p>
 <h2>What it costs to be wrong</h2>
 <p class="facts">A wake word has a false-accept rate and a false-reject rate, and both are product decisions.
 Too eager and the ball answers the television; too shy and it ignores its owner. Neither number can be read
-off a model card; both have to be measured on the device, in the room, with the person who owns it.</p>
+off a model card; both have to be measured on the device, in the room, with the person who owns it. What this
+page measures is narrower: two clips, one positive and one negative, and what the model said about each.</p>
+<p class="facts">The clips and the models come from openWakeWord's repository and its v0.5.1 release; the model
+files are fetched from Hugging Face mirrors whose bytes match that release, and each one's sha256 is listed
+below so the check can be repeated. The streaming path is a transcription of the project's own
+<code>AudioFeatures</code>: 1280-sample chunks, a melspectrogram of the last chunk plus 480 samples of lookahead,
+one 96-value embedding per chunk from the last 76 mel frames, and the wake model over the last sixteen
+embeddings.</p>
+<dl class="spec">
+<dt>melspectrogram.onnx</dt><dd><code>ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f</code></dd>
+<dt>embedding_model.onnx</dt><dd><code>70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f</code></dd>
+<dt>alexa_v0.1.onnx</dt><dd><code>6ff566a01d12670e8d9e3c59da32651db1575d17272a601b7f8a39283dfbae3e</code></dd>
+</dl>
 </div>
 
 <footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
-Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
-<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issues
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a> and
+<a href="https://github.com/irvan-putra/daya/issues/28">#28</a>.</footer>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+<script type="module">
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const MODELS = {
+  mel: "https://huggingface.co/littlebearlabs/openwakeword-features/resolve/main/melspectrogram.onnx",
+  embedding: "https://huggingface.co/littlebearlabs/openwakeword-features/resolve/main/embedding_model.onnx",
+  wake: "https://huggingface.co/Younicorn/openWakeWord-ONNX/resolve/main/onnx/wakeword_alexa.onnx"
+};
+const CLIPS = {
+  alexa: { url: "wakeword-alexa.wav", label: "the “Alexa” clip" },
+  other: { url: "wakeword-hey-mycroft.wav", label: "the “Hey Mycroft” clip" }
+};
+const CACHE = "daya-small-models-v1";
+const THRESHOLD = 0.5;
+const el = (id) => document.getElementById(id);
+
+let ortReady = false;
+function getOrt() {
+  if (!ortReady) {
+    window.ort.env.wasm.wasmPaths = ORT_URL;
+    window.ort.env.wasm.numThreads = 1;
+    ortReady = true;
+  }
+  return window.ort;
+}
+
+async function cachedBlob(url, onProgress) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url);
+  if (hit) return hit.blob();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  const blob = await res.blob();
+  await cache.put(url, new Response(blob));
+  onProgress?.(blob.size);
+  return blob;
+}
+
+/* ---------- the three files ---------- */
+
+let models = null;
+let totalBytes = 0;
+
+async function loadModels() {
+  if (models) return models;
+  const rt = getOrt();
+  const names = [
+    ["mel", "melspectrogram"],
+    ["embedding", "speech embedding"],
+    ["wake", "wake word"]
+  ];
+  const loaded = {};
+  totalBytes = 0;
+  for (const [key, label] of names) {
+    el("status").textContent = `Downloading the ${label} model…`;
+    const blob = await cachedBlob(MODELS[key]);
+    totalBytes += blob.size;
+    loaded[key] = await rt.InferenceSession.create(await blob.arrayBuffer());
+  }
+  models = loaded;
+  return models;
+}
+
+/* ---------- the streaming detector, as openWakeWord runs it ---------- */
+
+const CHUNK = 1280;
+
+class Detector {
+  constructor(session) {
+    this.models = session;
+    this.reset();
+  }
+
+  reset() {
+    this.raw = new Int16Array(0);
+    // openWakeWord starts the mel buffer at ones rather than at computed silence:
+    // the first embeddings are warm-up, and a score means nothing until sixteen exist.
+    this.mel = new Float32Array(76 * 32).fill(1);
+    this.melFrames = 76;
+    this.features = [];
+  }
+
+  async melOf(samples) {
+    const audio = new Float32Array(samples.length);
+    for (let i = 0; i < samples.length; i += 1) audio[i] = samples[i];
+    const out = await this.models.mel.run({
+      [this.models.mel.inputNames[0]]: new window.ort.Tensor("float32", audio, [1, samples.length])
+    });
+    const data = out[this.models.mel.outputNames[0]].data;
+    const frames = Math.floor(data.length / 32);
+    const spec = new Float32Array(frames * 32);
+    for (let i = 0; i < spec.length; i += 1) spec[i] = data[i] / 10 + 2;
+    return spec;
+  }
+
+  appendMel(spec) {
+    const frames = spec.length / 32;
+    const grown = new Float32Array((this.melFrames + frames) * 32);
+    grown.set(this.mel.subarray(0, this.melFrames * 32), 0);
+    grown.set(spec, this.melFrames * 32);
+    this.melFrames += frames;
+    const maxFrames = 970;
+    if (this.melFrames > maxFrames) {
+      grown.copyWithin(0, (this.melFrames - maxFrames) * 32);
+      this.melFrames = maxFrames;
+    }
+    this.mel = grown;
+  }
+
+  async push(chunk) {
+    const joined = new Int16Array(this.raw.length + chunk.length);
+    joined.set(this.raw, 0);
+    joined.set(chunk, this.raw.length);
+    this.raw = joined.length > 160000 ? joined.slice(joined.length - 160000) : joined;
+
+    const lookahead = 480;
+    const from = Math.max(0, this.raw.length - chunk.length - lookahead);
+    this.appendMel(await this.melOf(this.raw.subarray(from)));
+
+    if (this.melFrames >= 76) {
+      const start = (this.melFrames - 76) * 32;
+      const win = this.mel.slice(start, start + 76 * 32);
+      const out = await this.models.embedding.run({
+        [this.models.embedding.inputNames[0]]: new window.ort.Tensor("float32", win, [1, 76, 32, 1])
+      });
+      this.features.push(out[this.models.embedding.outputNames[0]].data.slice(0, 96));
+      if (this.features.length > 120) this.features.shift();
+    }
+
+    if (this.features.length < 16) return null;
+    const win = new Float32Array(16 * 96);
+    for (let j = 0; j < 16; j += 1) win.set(this.features[this.features.length - 16 + j], j * 96);
+    const out = await this.models.wake.run({
+      [this.models.wake.inputNames[0]]: new window.ort.Tensor("float32", win, [1, 16, 96])
+    });
+    return out[this.models.wake.outputNames[0]].data[0];
+  }
+}
+
+/* ---------- a clip through the chain ---------- */
+
+function drawTrace(scores, peak) {
+  const canvas = el("trace");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, W, H);
+  const n = Math.max(scores.length, 1);
+  const step = W / n;
+  for (let i = 0; i < scores.length; i += 1) {
+    const s = scores[i];
+    const h = s === null ? 2 : Math.max(2, s * (H - 24));
+    ctx.fillStyle = s === null ? "#cbd2d9" : s >= THRESHOLD ? "#047857" : "#94a3b8";
+    ctx.fillRect(i * step + 1, H - 18 - h, Math.max(step - 2, 1), h);
+  }
+  const y = H - 18 - THRESHOLD * (H - 24);
+  ctx.strokeStyle = "#b45309";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(W, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#7b8794";
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("0.5", 4, y - 4);
+  ctx.fillText("0", 4, H - 6);
+  if (peak > 0) ctx.fillText(`peak ${peak.toFixed(2)}`, 4, 14);
+  ctx.textAlign = "right";
+  ctx.fillText(`${(scores.length * 0.08).toFixed(1)} s`, W - 6, H - 6);
+  ctx.textAlign = "left";
+}
+
+async function decodeClip(url) {
+  const blob = await cachedBlob(url);
+  const bytes = await blob.arrayBuffer();
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  const buffer = await ctx.decodeAudioData(bytes);
+  await ctx.close();
+  const data = buffer.getChannelData(0);
+  const pcm = new Int16Array(data.length);
+  for (let i = 0; i < data.length; i += 1) {
+    const v = Math.max(-1, Math.min(1, data[i]));
+    pcm[i] = Math.round(v * 32767);
+  }
+  return pcm;
+}
+
+async function runClip(key) {
+  const clip = CLIPS[key];
+  el("run-alexa").disabled = true;
+  el("run-other").disabled = true;
+  try {
+    const session = await loadModels();
+    el("status").textContent = `${clip.label}: decoding…`;
+    const pcm = await decodeClip(clip.url);
+    // One second of silence at each end, as openWakeWord's own predict_clip does:
+    // the embedding model needs 76 mel frames before it can say anything.
+    const pad = 16000;
+    const padded = new Int16Array(pcm.length + pad * 2);
+    padded.set(pcm, pad);
+    const detector = new Detector(session);
+    const scores = [];
+    const started = performance.now();
+    for (let i = 0; i + CHUNK <= padded.length; i += CHUNK) {
+      scores.push(await detector.push(padded.slice(i, i + CHUNK)));
+    }
+    const compute = Math.round(performance.now() - started);
+    const real = scores.filter((s) => s !== null);
+    const peak = real.length ? Math.max(...real) : 0;
+    const at = scores.indexOf(peak);
+    const over = real.filter((s) => s >= THRESHOLD).length;
+    drawTrace(scores, peak);
+    el("result").textContent =
+      `${clip.label}: ${(pcm.length / 16000).toFixed(2)} s of audio, ${scores.length} chunks of 80 ms, ` +
+      `${real.length} scored. Peak ${peak.toFixed(3)} at chunk ${at} (${(at * 0.08).toFixed(2)} s), ` +
+      `${over} chunk${over === 1 ? "" : "s"} at or above 0.5. ${compute} ms of compute for the whole clip.`;
+    el("status").textContent =
+      peak >= THRESHOLD
+        ? `Fired: the peak is ${peak.toFixed(2)}, over the 0.5 threshold.`
+        : `Silent: the peak is ${peak.toFixed(3)}, under the 0.5 threshold.`;
+    el("status").classList.toggle("warn", peak >= THRESHOLD ? key !== "alexa" : key === "alexa");
+  } catch (err) {
+    el("status").textContent = `Failed: ${err.message || err}`;
+    el("status").classList.add("warn");
+  } finally {
+    el("run-alexa").disabled = false;
+    el("run-other").disabled = false;
+  }
+}
+
+el("load").addEventListener("click", async () => {
+  el("load").disabled = true;
+  try {
+    await loadModels();
+    el("status").textContent = `Ready: ${(totalBytes / 1e6).toFixed(2)} MB of models, kept by the browser.`;
+    el("run-alexa").disabled = false;
+    el("run-other").disabled = false;
+  } catch (err) {
+    el("status").textContent = `Failed: ${err.message || err}`;
+    el("status").classList.add("warn");
+    el("load").disabled = false;
+  }
+});
+
+el("run-alexa").addEventListener("click", () => runClip("alexa"));
+el("run-other").addEventListener("click", () => runClip("other"));
+
+/* ---------- the live microphone ---------- */
+
+let audioCtx = null;
+let stream = null;
+let processor = null;
+let detector = null;
+let busy = false;
+let fired = 0;
+let heard = 0;
+let micStarted = 0;
+
+async function listen() {
+  el("listen").disabled = true;
+  try {
+    const session = await loadModels();
+    detector = new Detector(session);
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+    });
+    audioCtx = new AudioContext({ sampleRate: 16000 });
+    const source = audioCtx.createMediaStreamSource(stream);
+    processor = audioCtx.createScriptProcessor(CHUNK, 1, 1);
+    processor.onaudioprocess = onAudio;
+    source.connect(processor);
+    processor.connect(audioCtx.destination);
+    el("stop").disabled = false;
+    el("mic-status").textContent = "Listening. Say “Alexa”.";
+    el("mic-log").textContent = "";
+    fired = 0;
+    heard = 0;
+    micStarted = performance.now();
+  } catch (err) {
+    el("mic-status").textContent = `Failed: ${err.message || err}`;
+    el("mic-status").classList.add("warn");
+    el("listen").disabled = false;
+  }
+}
+
+async function onAudio(event) {
+  if (busy || !detector) return;
+  busy = true;
+  try {
+    const floats = event.inputBuffer.getChannelData(0).slice(0, CHUNK);
+    const pcm = new Int16Array(floats.length);
+    for (let i = 0; i < floats.length; i += 1) {
+      const v = Math.max(-1, Math.min(1, floats[i]));
+      pcm[i] = Math.round(v * 32767);
+    }
+    const score = await detector.push(pcm);
+    if (score === null) {
+      el("mic-status").textContent = "Warming up: sixteen chunks of audio before the first score.";
+      return;
+    }
+    el("bar").style.width = `${Math.round(score * 100)}%`;
+    el("bar").style.background = score >= THRESHOLD ? "#047857" : "#4f46e5";
+    if (score >= THRESHOLD) {
+      fired += 1;
+      const seconds = ((performance.now() - micStarted) / 1000).toFixed(1);
+      el("mic-status").textContent = `Heard it: score ${score.toFixed(2)} at ${seconds} s.`;
+      el("mic-log").textContent = `${fired} chunk${fired === 1 ? "" : "s"} at or above 0.5 so far.`;
+    } else {
+      heard += 1;
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+function stopListening() {
+  if (processor) {
+    processor.disconnect();
+    processor.onaudioprocess = null;
+    processor = null;
+  }
+  if (stream) {
+    for (const track of stream.getTracks()) track.stop();
+    stream = null;
+  }
+  if (audioCtx) {
+    audioCtx.close();
+    audioCtx = null;
+  }
+  detector = null;
+  el("bar").style.width = "0";
+  el("stop").disabled = true;
+  el("listen").disabled = false;
+  el("mic-status").textContent = `Stopped. ${heard + fired} chunks scored, ${fired} at or above 0.5.`;
+}
+
+el("listen").addEventListener("click", listen);
+el("stop").addEventListener("click", stopListening);
+</script>
 </body>
 </html>
