@@ -10,15 +10,41 @@
 <main>
 <nav><a href="./">All daya examples</a> · <a href="small-models.html">Small models</a></nav>
 <h1>Time series: the small model nobody demos</h1>
-<p class="lede">Forecasting is the quiet case where a 34&nbsp;MB model beats a spreadsheet and runs anywhere,
-and almost nobody shows it working. That makes it the best-value page in this set.</p>
+<p class="lede">Forecasting is the quiet case where a model under a megabyte gives a real forecast and runs
+anywhere, and almost nobody shows it working. This page runs one and prints its error beside the baseline any
+spreadsheet has.</p>
+
+<div class="card">
+<h2>Run it here</h2>
+<p class="facts">0.8&nbsp;MB quantised, downloaded once and kept by the browser. Nothing loads until you press
+the button. The series is 1,778 hours of measured air temperature from an Italian city, October to December
+2004; the page hides the next 96 hours from the model and then compares what it said with what actually
+happened, over ten overlapping windows.</p>
+<p><button id="load">Load the forecaster (0.8&nbsp;MB)</button></p>
+<p><button id="forecast" class="secondary" disabled>Forecast ten windows</button></p>
+<p><label class="secondary">draw window <select id="window" disabled></select></label></p>
+<canvas id="chart" width="640" height="260"></canvas>
+<p class="status" id="status">Idle.</p>
+<p class="facts" id="result">—</p>
+<pre id="table" hidden></pre>
+</div>
+
+<div class="card">
+<h2>What runs, and why not Chronos</h2>
+<dl class="spec">
+<dt>What the page runs</dt><dd><a href="https://huggingface.co/onnx-community/granite-timeseries-patchtst">IBM Granite PatchTST</a>, the ONNX export of <a href="https://huggingface.co/ibm-granite/granite-timeseries-patchtst">ibm-granite/granite-timeseries-patchtst</a>: <code>onnx/model_quantized.onnx</code>, 773,922&nbsp;B, <a href="https://huggingface.co/ibm-granite/granite-timeseries-patchtst/blob/main/README.md">Apache-2.0</a>. A 3-layer patch transformer, 512 values of context in, 96 values out, one forward pass, no sampling.</dd>
+<dt>Why not the Chronos tiny this page used to lead with</dt><dd>Chronos is a T5 encoder-decoder with its own tokeniser, and it is not in transformers.js, the runtime the rest of this set uses. Its 33.6&nbsp;MB is still the number to beat on paper; this page runs the one pretrained forecaster that is actually in the runtime, and 0.8&nbsp;MB beats 33.6&nbsp;MB on download by 43&times; before any accuracy is compared.</dd>
+<dt>What it was trained on</dt><dd>Seven channels of transformer oil temperature and load from the ETTh1 dataset. That dataset is CC BY-ND 4.0 and is not reproduced here, so this page feeds the model a series from outside its training domain, which is the honest test of whether a pretrained forecaster travels.</dd>
+<dt>Seven channels, one series</dt><dd>The model wants seven input channels. The page feeds the same temperature series to all seven and reads channel 0 back; with identical channels the channel mixing has nothing to mix, and the forecast is a univariate one.</dd>
+</dl>
+</div>
 
 <div class="card">
 <h2>What exists</h2>
 <dl class="spec">
 <dt><a href="https://huggingface.co/amazon/chronos-t5-tiny">Chronos T5 tiny</a></dt><dd>model.safetensors 33.6 MB, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. A small encoder-decoder that treats a series like a sentence and predicts the next tokens; it gives a distribution, not a single number.</dd>
 <dt><a href="https://huggingface.co/google/timesfm-1.0-200m">TimesFM 200M</a></dt><dd>814.3 MB checkpoint, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. Better at long horizons, and a laptop or GPU model rather than a phone one.</dd>
-<dt>What it costs to try</dt><dd>33.6 MB is smaller than one Piper voice, and the input is a column of numbers, so there is no audio, no camera and no permission dialog.</dd>
+<dt>What it costs to try</dt><dd>0.8 MB for the model on this page, and the input is a column of numbers, so there is no audio, no camera and no permission dialog.</dd>
 </dl>
 </div>
 
@@ -33,14 +59,343 @@ so the device can check itself without a human.</p>
 <h2>What a companion ball would do with it</h2>
 <p class="facts">Predict when it is usually picked up, notice that a battery is draining faster than its own
 history says it should, or spot that a sensor has gone flat before it fails. None of those need 200 million
-parameters; the tiny model is already more than the job requires.</p>
-<p class="facts">Not yet on this page: a live demo. Chronos is not in the browser runtime this set uses
-(transformers.js), so it would need a separate path, and I would rather say that than fake a chart.</p>
+parameters. What they do need is a baseline to beat, which is why every number above is printed beside
+persistence: if a model cannot beat "the next value is the last value", it is not worth its download.</p>
+</div>
+
+<div class="card">
+<h2>The data</h2>
+<p class="facts">1,778 hourly temperatures from the <a href="https://archive.ics.uci.edu/dataset/360/air+quality">UCI Air Quality dataset</a> (Saverio Vito, 2008, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), the <code>T</code> channel, 1 October to 14 December 2004. The dataset's <code>-200</code> missing markers are dropped and the longest unbroken run is used, so the values are consecutive hours with no gaps. The page carries them inline; nothing is fetched for the series.</p>
 </div>
 
 <footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
-Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
-<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issues
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a> and
+<a href="https://github.com/irvan-putra/daya/issues/29">#29</a>.</footer>
 </main>
+
+<script type="module">
+const MODEL = "onnx-community/granite-timeseries-patchtst";
+const CONTEXT = 512;
+const HORIZON = 96;
+const STRIDE = 128;
+const SERIES = [
+25.4, 26.4, 25.8, 25.3, 24.2, 22.8, 21.5, 21.3, 20.8, 20.6, 20.6, 20.4, 21.3, 20.5, 20.3, 20.1,
+20.2, 21.1, 22.5, 24.2, 25.2, 25.8, 25.7, 25.8, 25.7, 26.5, 25.4, 24.4, 23.9, 22.9, 22.1, 20.8,
+21.7, 21.1, 20.7, 21.2, 20.3, 20.2, 20.1, 19.9, 19.8, 20.4, 21.6, 23.5, 25.7, 26.6, 27.4, 27.4,
+27.1, 26.9, 26.9, 24.7, 23.7, 22.7, 21.9, 22, 20.5, 19.8, 18.4, 18.9, 17.8, 17.1, 17.7, 17.1,
+18.3, 18.5, 19.9, 22.9, 24.2, 25.8, 26, 27.1, 27.4, 28.9, 28.4, 26, 24.3, 23.3, 22.6, 21.2,
+20.6, 20, 19.7, 20.8, 17.8, 18.8, 17.6, 17.4, 17.4, 18.5, 20.6, 23.9, 26, 28.6, 27.9, 28.4,
+28.5, 30.8, 29.7, 27, 25.6, 23.9, 22.7, 21.8, 22.4, 21.7, 21.2, 19.3, 19.8, 20, 18.3, 18.1,
+17.6, 18.3, 20.4, 22.5, 25.7, 26.8, 26, 26.3, 27.4, 29.6, 28.7, 25.7, 24.5, 23.3, 22.4, 22.7,
+20.4, 20.3, 21.4, 20.3, 20.9, 19.9, 19.8, 20.1, 19.7, 20.9, 22.5, 23.5, 24.7, 27.1, 25.9, 26.9,
+27.2, 28.6, 28, 25.2, 24, 23.2, 22.3, 21.8, 20.9, 20.6, 20.3, 20.5, 18.7, 18.2, 18.2, 18.2,
+19.4, 19.5, 21.1, 23.2, 24.4, 26.4, 27.7, 28, 28.7, 28.5, 28.4, 26.4, 25.2, 24.9, 24.6, 24,
+23.8, 22.3, 21.9, 21.1, 21, 21.3, 20.8, 20.6, 20.9, 21.5, 23.7, 26, 28.5, 28.1, 29, 28.9, 29.6,
+29.4, 28.7, 27, 26.5, 26.2, 24.8, 24.9, 24.5, 24.7, 23.9, 23.8, 23.5, 22.8, 22.2, 21.3, 21.3,
+22.2, 24.1, 24.3, 24.8, 24.5, 21, 19.8, 19.4, 19.6, 20.8, 21.1, 21.1, 21.2, 20.8, 20.8, 20.7,
+20.1, 20.2, 19.4, 18.8, 17.9, 18.2, 18.6, 19.6, 20.2, 19.7, 19.2, 20, 21.1, 20.2, 20.2, 21.9,
+23.2, 21.7, 20.8, 19.9, 19.7, 20, 19, 18.8, 18.9, 18.1, 18.3, 18.3, 17.8, 16.9, 17.8, 17.6,
+17.9, 18.1, 18.2, 19.7, 20.8, 20.5, 18.9, 18.4, 17.9, 17.1, 16.5, 16.7, 15.4, 15.5, 15.6, 14.8,
+14.8, 14.6, 14.6, 14.4, 14.5, 14.3, 14.7, 14.3, 14, 15.4, 16.5, 17.4, 18, 17.9, 17.4, 16, 15.3,
+15.2, 14.8, 14.7, 14.8, 14.9, 15.2, 15.3, 15.1, 15, 14.9, 15.2, 15.1, 14.9, 15.2, 15.3, 15.6,
+16.3, 20.4, 21.9, 21.5, 22.2, 21, 21.9, 21.5, 19.7, 18.8, 19.3, 17.6, 16.4, 16.6, 15.9, 15.1,
+14.8, 14.4, 15.8, 15.2, 14.8, 14.6, 14.8, 15.6, 17.3, 22.2, 24.4, 22.7, 20.5, 23.3, 23.2, 21.5,
+20.9, 19.8, 20.1, 19.6, 18.6, 14.5, 16.3, 14.1, 14.5, 14.7, 14.5, 15, 14.5, 14.6, 15, 15.9,
+17.4, 21.3, 22, 20.3, 20.2, 20.8, 21.6, 22, 19.9, 19.2, 17.9, 14.7, 15.1, 17.2, 15.4, 16.5,
+16.4, 15.4, 15.8, 16, 15, 13.9, 15.9, 15.9, 17.1, 19.2, 21.5, 21.6, 21.6, 22, 22.1, 22.4, 20.9,
+19.8, 18.2, 17.3, 15.8, 15.5, 15.5, 15.8, 14.8, 14.8, 13.8, 14.5, 14, 12.6, 13.3, 14.4, 16.8,
+19.7, 21.1, 22.2, 21.4, 19.9, 20.3, 20, 19.7, 19.3, 18.5, 17.8, 17.6, 17.5, 16.5, 16.2, 14.9,
+14.1, 14, 14.9, 15.2, 15.2, 15.2, 15.8, 16.6, 17.6, 18.3, 19.4, 20.9, 22, 22.8, 21.7, 21.3,
+21.2, 21.2, 20.8, 19.9, 18.8, 19.2, 19, 19.5, 19.4, 18.4, 18.7, 18.4, 18.5, 18.8, 19.9, 21.3,
+23, 22.4, 23.8, 24.7, 25.4, 25.7, 24.8, 24.6, 23.9, 23, 22.4, 22, 21.8, 21.9, 21.7, 21.3, 20.8,
+21.4, 21.4, 21.3, 21.5, 21.9, 22.6, 22.6, 25.5, 27, 25.2, 26.6, 27.2, 26.9, 26.5, 27, 25.9,
+25.1, 24.7, 23.6, 22.4, 21.6, 21.3, 21.2, 20.3, 20.8, 19.6, 18.7, 19.8, 19.8, 20.4, 22.3, 22.6,
+24.5, 24.4, 26, 26.8, 26.4, 26.9, 26.2, 24.3, 23.3, 22.3, 21.3, 21.2, 20.3, 20.4, 19.9, 19.1,
+19.3, 19.6, 18.1, 18.1, 17.6, 18.2, 20.2, 21.6, 23.3, 25, 25.4, 26.1, 27, 27.2, 25.6, 23.3,
+22.2, 21.6, 21, 20.3, 20, 19.7, 19.5, 19.4, 19.3, 18.7, 18, 17.3, 17.5, 20, 19.1, 21.4, 24.6,
+25, 25.3, 24.8, 25.3, 26.5, 25, 22.9, 21.7, 21.8, 21.2, 20.2, 18.4, 17.9, 16.9, 16.5, 15.4,
+15.5, 16.2, 15.8, 16, 16.3, 18.7, 20.5, 19.3, 20, 21.4, 21.5, 21.6, 21.6, 21.7, 21, 20, 19.3,
+18.5, 17.7, 18.5, 17, 16.8, 15.5, 15.3, 15, 14.8, 15.7, 16.2, 16.3, 17.7, 18.3, 20.1, 22.6,
+24.6, 24.9, 24.9, 24, 23.2, 22.5, 22.2, 22.6, 21, 19.8, 17.7, 17.6, 17.4, 17.4, 17.2, 17, 16.8,
+17.6, 18, 18, 18.2, 19.7, 21, 20.7, 19.5, 18.5, 19.6, 19.9, 20, 19.2, 19.3, 18.2, 17.8, 17.6,
+16, 16.9, 15.7, 14.8, 14.8, 14.6, 15.2, 15.5, 15.7, 16, 16.7, 18.6, 20.4, 20.6, 21.6, 21.4,
+20.7, 21.3, 20.8, 20.3, 19.7, 19.4, 20.1, 20.4, 20.1, 19.9, 18.2, 18.4, 18.7, 18.2, 18.5, 19.3,
+20.2, 20.8, 21.9, 23.5, 19.8, 20.2, 20.2, 19.7, 20.2, 20.1, 20.2, 20, 18.3, 18.9, 17.3, 17.1,
+17.3, 17.3, 16.9, 16.9, 16.8, 16.9, 16.7, 16.8, 16.8, 16.9, 17.4, 18, 21.2, 22.4, 22.6, 23.6,
+23.5, 22.9, 22.3, 21.6, 21.2, 20.8, 20.4, 20.1, 19.5, 19.3, 19.7, 19.7, 19.9, 18.4, 18.9, 18.1,
+20.4, 20.6, 19.3, 22.2, 23, 24.3, 22, 22.9, 23.2, 23, 22.4, 21.7, 21.2, 20.8, 20, 19.7, 19.9,
+20.1, 20.1, 19.6, 19.1, 18.4, 18.4, 19.2, 19.4, 19.1, 20.3, 23.1, 25.1, 25.8, 23.7, 23.1, 23.9,
+23.8, 23.2, 21.8, 21.7, 21.3, 20.4, 19.6, 19.3, 18.4, 18.2, 17.9, 17.5, 17.2, 17.6, 17.9, 16.1,
+17.1, 20.8, 20.6, 22.1, 24, 25.7, 25.5, 25.2, 25.4, 24.4, 23, 21.8, 20.9, 20.2, 19.3, 19.2,
+20.4, 18, 17.5, 17.2, 16.4, 16.8, 16.9, 17, 18.8, 20.3, 23.7, 26.6, 26.2, 26.3, 26.6, 26.3,
+25.6, 25.1, 23.8, 23.3, 22.4, 21.7, 20.5, 19.5, 18.7, 19.3, 17.6, 16.8, 17.8, 16.1, 15.8, 17,
+16, 17.8, 20.6, 23.6, 23.7, 24.7, 25.9, 26.8, 26.6, 24.8, 23.1, 22.2, 21.1, 20, 19.1, 18.8,
+18.5, 18.4, 16.8, 17.9, 16.5, 16.9, 16.1, 16.1, 16.2, 16.5, 19.6, 20.7, 20.8, 21.7, 23, 24.2,
+24.7, 23, 21.4, 20.3, 20, 19.1, 18.1, 17.8, 17.6, 16.1, 15.5, 15.4, 15.6, 17, 14.9, 14, 14.6,
+15.9, 18.4, 20, 20.4, 20.7, 21.7, 22, 21.4, 20.8, 20.1, 20, 19.5, 19.5, 19.1, 18.8, 18, 17.5,
+17.5, 17.1, 17, 16.1, 15.5, 15.1, 14.9, 15.5, 16.6, 18, 18, 17.6, 17.5, 17.2, 16.8, 16, 14.8,
+14.4, 14.1, 13.4, 12.7, 9.9, 10.2, 10.6, 11.1, 11.5, 11.3, 10.8, 10.9, 10.8, 10.7, 10.9, 12.1,
+12.4, 13, 13.4, 13.1, 11.5, 13.1, 13, 11.3, 10.6, 9.5, 8.6, 8.5, 7.9, 7.1, 7.2, 5.6, 5.1, 4.4,
+4.1, 3.2, 3.7, 4.9, 7.1, 8.1, 11.1, 11.3, 12.5, 12.5, 12.6, 13.8, 11, 8.3, 8.6, 8.8, 8, 7.3,
+6.5, 6.5, 6.9, 7.3, 7.9, 8, 8.1, 6.3, 6.7, 7.1, 7.9, 6.9, 6.8, 8, 9.5, 10.5, 11.4, 11.1, 10.8,
+10.6, 10.6, 10, 10.3, 10.5, 10.2, 9.7, 9.3, 9.2, 8.1, 7.6, 7.5, 8.3, 8.9, 9.2, 9.9, 10.2, 11.2,
+11.8, 12.5, 13.2, 12.5, 12.2, 11.5, 11.6, 12, 12.9, 13.1, 12.3, 12.7, 12.9, 12.9, 13.1, 13.1,
+13.8, 13.7, 13.9, 14.1, 14, 14.2, 14.9, 16.3, 16.9, 17.4, 17.4, 17.7, 16.8, 17, 16.2, 16.7,
+16.5, 15.8, 15.7, 15.9, 15.6, 15.6, 15.7, 15.7, 15.6, 15.8, 15.2, 16.1, 14.9, 15.6, 17.9, 21.1,
+20.3, 21.5, 21.5, 21.5, 20.8, 19.2, 18.3, 17.7, 17.2, 15.9, 14, 13.3, 11.9, 11.4, 10.4, 9.9,
+9.8, 9.5, 10, 10.2, 10.6, 10.7, 10.8, 11.4, 12.4, 12.4, 12.2, 10.5, 9.6, 8.2, 7.3, 8.4, 9.1, 10,
+10.4, 11.3, 10.9, 10.6, 10.7, 11, 10.7, 10.4, 10.4, 10.5, 10.7, 11.1, 12.6, 13.8, 13.4, 13.5,
+13.7, 13.6, 13.5, 13.5, 12.7, 12.6, 12.3, 12, 11.6, 11.3, 11.3, 11.2, 11, 11.2, 11.1, 10.7,
+10.2, 10.1, 10.1, 11.3, 14.5, 17.5, 17.2, 17.3, 18.1, 17.9, 17.6, 16.7, 14.8, 13.6, 13.4, 11.8,
+10.7, 10.2, 9.5, 7.7, 8.4, 7.9, 6.2, 6.8, 5.7, 5.9, 6.3, 7.5, 11.4, 14.1, 13.3, 14.7, 16.5,
+17.4, 17.3, 16, 13.7, 13, 12.4, 10.7, 10.5, 9.7, 8.8, 8.8, 8.5, 7.5, 6.4, 5.9, 6.1, 6.8, 7.7,
+8.9, 11.4, 13.4, 15.8, 18.3, 18.8, 18.4, 18.3, 17.6, 17.3, 16.8, 16.6, 16.3, 15.9, 15.9, 15.7,
+16.1, 15.5, 14.9, 14.7, 14.7, 15.4, 14.5, 14.7, 15.2, 16.1, 17, 17.6, 17.3, 17.8, 18.3, 18.3,
+17.7, 17.3, 16.2, 15.2, 14.2, 13.4, 12.8, 12.2, 12, 10.8, 10.4, 9.7, 9, 8.7, 6.9, 6.3, 7.2,
+11.9, 14.8, 14.8, 14.7, 14.7, 14.8, 15.3, 13.5, 11.1, 10.2, 9.5, 8, 6.6, 6.1, 5.2, 4.9, 5.3,
+4.2, 3.1, 4.1, 3.5, 1.8, 1.3, 3.2, 7.2, 10.3, 10.9, 12.2, 13.3, 15.2, 14.9, 13.1, 11.7, 10.1,
+9.8, 7.1, 5.9, 5.3, 5.6, 3.9, 3.3, 3.7, 4.2, 2.6, 3.7, 4.5, 4.9, 5.4, 6.2, 6.8, 7.3, 7.8, 8,
+8.3, 8.5, 8.5, 8.9, 9.1, 8.9, 8.5, 8.5, 7.7, 7.9, 8, 8, 7.8, 7.9, 8.2, 8.5, 8.9, 9.5, 9.9, 10.7,
+11.8, 13.3, 13.8, 13.9, 14.2, 14.2, 13.6, 13.2, 12.4, 11.5, 10.4, 10, 10, 10.1, 10, 10.4, 10.6,
+10.6, 10.5, 9.8, 9.5, 9.8, 10.3, 11.1, 13.3, 15.1, 15.6, 15.4, 14.6, 13.7, 12.3, 10.8, 10.2,
+10.1, 10, 8.6, 7.7, 7.1, 6.7, 6, 5.1, 4.3, 4, 4, 4, 4.4, 6.7, 10, 13.6, 14.6, 15.4, 16.4, 16.8,
+16.8, 15.4, 13.8, 13.3, 11.5, 10.7, 10, 9.9, 9.3, 9.1, 8.9, 9.1, 8.7, 9, 9.1, 9.3, 10, 10.6,
+12.4, 13.7, 14.9, 15.5, 15.8, 15.8, 15.7, 15.5, 15.5, 15.6, 15.1, 14.6, 13.8, 13.4, 13, 12.7,
+12.4, 11.9, 11.9, 13.2, 12.3, 12.8, 13.7, 13.4, 13.8, 15.1, 15.8, 15.4, 15.6, 16.3, 16.4, 15.6,
+14.2, 14, 13.3, 13.7, 12.8, 11.2, 10.6, 10.8, 10.5, 10.3, 10.3, 11.2, 8.9, 9.5, 8.6, 8.6, 9.7,
+11.1, 11.8, 12.1, 12.6, 13.4, 13.3, 11.2, 9.6, 9.9, 10.4, 10.3, 10.4, 10.5, 10.2, 9.9, 9.8, 9.5,
+8.9, 8.8, 8.7, 8.7, 9.6, 11.3, 13.8, 14.9, 15.3, 18.6, 18.6, 18.4, 17.9, 18, 16.7, 17.3, 16.8,
+16.5, 16.3, 16, 15.6, 13.8, 13.2, 13.6, 13.8, 13.6, 11.5, 11.8, 12.3, 13, 13.7, 14, 14.6, 14.9,
+14.9, 15.3, 14.6, 12.6, 11.9, 11.6, 11.5, 10.7, 9.6, 9.6, 9.8, 10.1, 9.1, 8.7, 8.5, 8.3, 8.9,
+8.7, 9, 9.5, 10.4, 11, 13.8, 13.6, 13.7, 13, 12.7, 12.3, 12.3, 12.5, 11.8, 11.3, 11.1, 11.3,
+11.6, 11.7, 11.7, 11.9, 12, 12, 12.4, 12.5, 12.9, 13.3, 14.3, 15.4, 15.9, 16.4, 18, 19.2, 18.1,
+16.7, 15.8, 15.4, 15.4, 15.3, 15.1, 14.2, 14.1, 14.4, 14.1, 14.1, 14, 13.9, 13.8, 13.8, 13.7,
+13.9, 14.6, 15.8, 16.4, 16.8, 17.9, 18.8, 19, 17.7, 16.5, 15.7, 15, 14.6, 14, 13.1, 12.6, 12.8,
+12.1, 11.6, 11.6, 11.4, 11.5, 12.4, 12.3, 12.2, 12.2, 12.4, 13, 11.8, 11.9, 11.9, 12.3, 12.7,
+13.1, 13.1, 13.4, 13.8, 14, 13.5, 13, 12.4, 12.3, 12.2, 12.3, 12.7, 12.5, 12.4, 13.2, 13.1,
+12.9, 13, 13, 12, 11.4, 12, 11.5, 11.3, 12, 12.1, 12.5, 12.6, 12.5, 13.1, 13.2, 13.3, 13.3,
+12.7, 11.9, 11.8, 12, 12.2, 12.7, 13.4, 15.9, 18.5, 18.4, 19.4, 19.5, 20.3, 18.7, 17.3, 16.4,
+15.9, 15.5, 15.3, 16.6, 14.6, 14, 13, 13.1, 11.6, 11.9, 12.4, 14.1, 12.9, 11.7, 12.5, 14.5,
+16.9, 17.4, 18.8, 19.4, 19.2, 17.7, 16.5, 15.4, 15.2, 14.9, 14.5, 14.5, 14.6, 15, 14.7, 15.3,
+12.3, 11.6, 12, 11.8, 11.8, 12.8, 13.2, 13.1, 14.3, 16, 17.3, 17.3, 16.7, 15.4, 15.2, 16.2,
+16.5, 14.6, 13.9, 13.7, 13.8, 14.2, 14.9, 14.7, 15.2, 14.8, 14.4, 14.5, 14.6, 15, 14.5, 14.3,
+14.7, 15.5, 14.9, 15.2, 15.2, 15.6, 14.8, 14.6, 15.1, 14.5, 13.4, 12.3, 12, 11.9, 13.7, 14.7,
+13.8, 13.2, 12, 11.7, 11.5, 12.3, 12.9, 14.4, 16.2, 17.1, 18.1, 18.8, 18.1, 17.6, 16, 14.6,
+13.7, 12.8, 12.7, 12.8, 12.6, 12.4, 12.5, 11.9, 11.7, 11.5, 10.5, 7.8, 9.3, 8.2, 10.7, 14.4,
+17.4, 17.8, 18.3, 18.9, 18.4, 17.8, 16.1, 14.9, 14.6, 14.2, 13.3, 11.2, 8.8, 8.6, 8.1, 6.8, 6.6,
+5.4, 5.6, 4.2, 4.8, 4, 4.9, 9.4, 12.6, 14.4, 15.1, 16, 17.5, 17.2, 14.3, 12.2, 11.6, 11.3, 10.6,
+9.6, 8.7, 7.9, 7.9, 6.7, 6.9, 6.3, 6.4, 6.4, 5.6, 6.4, 7.3, 9.6, 12, 12.7, 13.9, 15, 16, 16,
+14.1, 12.6, 11.7, 11.5, 10.6, 10.1, 9, 8.6, 7.6, 6.9, 8, 6.8, 6.6, 6, 6, 6.9, 7.6, 9.3, 11.7,
+12.9, 14, 15.1, 16.7, 16.8
+];
+const el = (id) => document.getElementById(id);
+
+let model = null;
+let results = [];
+
+function setStatus(text, warn) {
+  el("status").textContent = text;
+  el("status").classList.toggle("warn", Boolean(warn));
+}
+
+async function loadModel() {
+  if (model) return model;
+  setStatus("Loading transformers.js…");
+  const { PatchTSTForPrediction, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  env.allowLocalModels = false;
+  env.backends.onnx.wasm.numThreads = 1;
+  model = await PatchTSTForPrediction.from_pretrained(MODEL, {
+    dtype: "q8",
+    progress_callback: (p) => {
+      if (p.status === "progress" && p.file && p.total) {
+        setStatus(`Downloading ${p.file}: ${(p.loaded / 1e6).toFixed(1)} of ${(p.total / 1e6).toFixed(1)} MB…`);
+      }
+    }
+  });
+  return model;
+}
+
+function windows() {
+  const out = [];
+  for (let start = 0; start + CONTEXT + HORIZON <= SERIES.length; start += STRIDE) out.push(start);
+  return out;
+}
+
+async function forecast(past) {
+  const { Tensor } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  const flat = new Float32Array(CONTEXT * 7);
+  for (let c = 0; c < 7; c += 1) for (let i = 0; i < CONTEXT; i += 1) flat[c * CONTEXT + i] = past[i];
+  const out = await model({ past_values: new Tensor("float32", flat, [1, CONTEXT, 7]) });
+  const data = out.prediction_outputs.data;
+  const prediction = new Array(HORIZON);
+  for (let i = 0; i < HORIZON; i += 1) prediction[i] = data[i * 7];
+  return prediction;
+}
+
+function draw(index) {
+  const r = results[index];
+  if (!r) return;
+  const canvas = el("chart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  const padLeft = 34;
+  const padBottom = 16;
+  const padTop = 26;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(0, 0, W, H);
+
+  const shown = 192;
+  const past = r.past.slice(CONTEXT - shown);
+  const values = [...past, ...r.actual, ...r.prediction];
+  const min = Math.min(...values) - 1;
+  const max = Math.max(...values) + 1;
+  const n = past.length + HORIZON;
+  const x = (i) => padLeft + ((W - padLeft - 6) * i) / (n - 1);
+  const y = (v) => padTop + (H - padTop - padBottom) * (1 - (v - min) / (max - min || 1));
+
+  ctx.strokeStyle = "#e4e7eb";
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g += 1) {
+    const v = min + ((max - min) * g) / 4;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y(v));
+    ctx.lineTo(W - 6, y(v));
+    ctx.stroke();
+    ctx.fillStyle = "#7b8794";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(v.toFixed(1), padLeft - 4, y(v) + 3);
+    ctx.textAlign = "left";
+  }
+
+  ctx.strokeStyle = "#94a3b8";
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x(past.length - 1), y(past[past.length - 1]));
+  for (let i = 0; i < HORIZON; i += 1) ctx.lineTo(x(past.length + i), y(past[past.length - 1]));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "#1f2933";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  past.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
+  ctx.stroke();
+
+  ctx.strokeStyle = "#4f46e5";
+  ctx.beginPath();
+  ctx.moveTo(x(past.length - 1), y(past[past.length - 1]));
+  r.prediction.forEach((v, i) => ctx.lineTo(x(past.length + i), y(v)));
+  ctx.stroke();
+
+  ctx.strokeStyle = "#047857";
+  ctx.beginPath();
+  ctx.moveTo(x(past.length - 1), y(past[past.length - 1]));
+  r.actual.forEach((v, i) => ctx.lineTo(x(past.length + i), y(v)));
+  ctx.stroke();
+
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.fillStyle = "#1f2933";
+  ctx.fillText("measured", padLeft, 14);
+  ctx.fillStyle = "#4f46e5";
+  ctx.fillText("forecast", padLeft + 70, 14);
+  ctx.fillStyle = "#047857";
+  ctx.fillText("what happened", padLeft + 136, 14);
+  ctx.fillStyle = "#7b8794";
+  ctx.textAlign = "right";
+  ctx.fillText("the forecast starts here →", W - 8, 14);
+  ctx.textAlign = "left";
+  ctx.fillText("hours before the cut", padLeft, H - 3);
+  ctx.textAlign = "right";
+  ctx.fillText("96 hours after", W - 8, H - 3);
+  ctx.textAlign = "left";
+}
+
+async function runAll() {
+  el("forecast").disabled = true;
+  el("window").disabled = true;
+  try {
+    await loadModel();
+    const starts = windows();
+    results = [];
+    const started = performance.now();
+    for (let k = 0; k < starts.length; k += 1) {
+      const start = starts[k];
+      setStatus(`Forecasting window ${k + 1} of ${starts.length}…`);
+      const past = SERIES.slice(start, start + CONTEXT);
+      const actual = SERIES.slice(start + CONTEXT, start + CONTEXT + HORIZON);
+      const prediction = await forecast(past);
+      let modelError = 0;
+      let baselineError = 0;
+      for (let i = 0; i < HORIZON; i += 1) {
+        modelError += Math.abs(prediction[i] - actual[i]);
+        baselineError += Math.abs(past[CONTEXT - 1] - actual[i]);
+      }
+      results.push({
+        start,
+        past,
+        actual,
+        prediction,
+        modelError: modelError / HORIZON,
+        baselineError: baselineError / HORIZON
+      });
+    }
+    const elapsed = Math.round(performance.now() - started);
+
+    const meanModel = results.reduce((s, r) => s + r.modelError, 0) / results.length;
+    const meanBaseline = results.reduce((s, r) => s + r.baselineError, 0) / results.length;
+    const wins = results.filter((r) => r.modelError < r.baselineError).length;
+
+    const select = el("window");
+    select.innerHTML = "";
+    results.forEach((r, i) => {
+      const option = document.createElement("option");
+      option.value = String(i);
+      option.textContent = `window ${i + 1} · hours ${r.start}–${r.start + CONTEXT + HORIZON - 1}`;
+      select.appendChild(option);
+    });
+    select.disabled = false;
+    select.value = "0";
+    draw(0);
+
+    el("result").textContent =
+      `Mean absolute error ${meanModel.toFixed(2)} °C over ${results.length} windows; ` +
+      `persistence (the next 96 hours are the last value) ${meanBaseline.toFixed(2)} °C. ` +
+      `The model is better on ${wins} of ${results.length}. ${elapsed} ms of compute for all ` +
+      `${results.length} forecasts, model already loaded.`;
+    el("table").hidden = false;
+    el("table").textContent = results
+      .map(
+        (r, i) =>
+          `window ${i + 1} (hours ${r.start}–${r.start + CONTEXT + HORIZON - 1}): model ${r.modelError.toFixed(2)} °C, ` +
+          `persistence ${r.baselineError.toFixed(2)} °C`
+      )
+      .join("\n");
+    setStatus("Done. The chart draws one window: the last 192 hours of context, then the forecast and what actually happened.");
+    el("forecast").disabled = false;
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+    el("forecast").disabled = false;
+  }
+}
+
+el("load").addEventListener("click", async () => {
+  el("load").disabled = true;
+  try {
+    await loadModel();
+    setStatus("Model ready. Forecast ten windows?");
+    el("forecast").disabled = false;
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+    el("load").disabled = false;
+  }
+});
+
+el("forecast").addEventListener("click", runAll);
+el("window").addEventListener("change", (event) => draw(Number(event.target.value)));
+</script>
 </body>
 </html>
