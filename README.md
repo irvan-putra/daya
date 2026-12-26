@@ -278,6 +278,8 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - **A cache-friendly prompt prefix, and a token count per compile attempt (idea).** The compose page sends the same grammar and schema before the person's words and retries up to three times, so keeping the fixed part byte-identical across attempts makes every retry after the first a cache hit on whatever hosts the model, and the report in #11 can print what a compile actually cost. From [Open models: harness, model, and the server in between](https://vanipy.com/kaji/open-models-primer/), where flash-class models are cheap because they reward cache hits. Unverified: whether the fixed part is large enough to matter at Daya's prompt sizes, and whether a keyless route caches at all. Nothing built. Tracked as [issue #25](https://github.com/irvan-putra/daya/issues/25).
 
+- [#26 Small non-LLM model demos in the page, Piper first](https://github.com/irvan-putra/daya/issues/26)
+
 ## Small models that are not language models
 
 A set of tooling pages under `docs/`, one per modality, each running its own small model in the
