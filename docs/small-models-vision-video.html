@@ -15,6 +15,23 @@ opinions per second. The small models that use time are trackers, optical flow, 
 and they are small enough for a phone.</p>
 
 <div class="card">
+<h2>Run a clip through the frame-plus-tracker shape</h2>
+<p class="facts"><strong>Simulated input.</strong> This builds a clip by panning the
+<a href="https://commons.wikimedia.org/wiki/File:Left-palm.jpg">licensed palm photo</a> across the frame, runs
+the hand landmarker on every frame, and carries the hand's identity from frame to frame by nearest position.
+It proves the per-frame model and the association; it does not prove your camera or your clip.</p>
+<p><button id="run">Run the sample clip</button></p>
+<p class="status" id="status">Idle. The 7.8&nbsp;MB landmarker loads on the first press.</p>
+<canvas id="frame" width="480" height="360"></canvas>
+<dl class="spec">
+<dt>Frames</dt><dd id="frames">—</dd>
+<dt>Hand found</dt><dd id="found">—</dd>
+<dt>Tracks</dt><dd id="tracks">—</dd>
+<dt>Speed</dt><dd id="speed">—</dd>
+</dl>
+</div>
+
+<div class="card">
 <h2>What exists</h2>
 <dl class="spec">
 <dt>Tracking</dt><dd><a href="https://github.com/ifzhang/ByteTrack">ByteTrack</a> and its relatives are <a href="https://github.com/ifzhang/ByteTrack/blob/main/LICENSE">MIT</a> and add no model of their own: they associate the boxes a detector already produced, frame to frame, and that association is the memory. With a 6.5&nbsp;MB <a href="https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt">YOLOv8n</a> in front, a phone can follow an object through a clip.</dd>
@@ -44,5 +61,127 @@ flying.</p>
 Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
 <a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
 </main>
+<script type="module">
+const el = (id) => document.getElementById(id);
+const canvas = el("frame");
+const ctx = canvas.getContext("2d");
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
+const FRAMES = 120;
+
+let landmarker = null;
+
+function setStatus(text, warn) {
+  el("status").textContent = text;
+  el("status").classList.toggle("warn", Boolean(warn));
+}
+
+async function loadModel() {
+  if (landmarker) return landmarker;
+  setStatus("Loading the runtime (13.8 MB) and the model (7.8 MB)…");
+  const vision = await import(`${VISION}/+esm`);
+  const fileset = await vision.FilesetResolver.forVisionTasks(`${VISION}/wasm`);
+  landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: MODEL, delegate: "CPU" },
+    runningMode: "VIDEO",
+    numHands: 1
+  });
+  return landmarker;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("the sample photo did not load"));
+    image.src = src;
+  });
+}
+
+function drawFrame(image, t) {
+  const pan = Math.sin(t * 0.05) * 90;
+  const zoom = 1.9;
+  const sw = image.width / zoom;
+  const sh = image.height / zoom;
+  const sx = Math.max(0, Math.min(image.width - sw, (image.width - sw) / 2 + pan));
+  const sy = Math.max(0, (image.height - sh) / 2);
+  ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+}
+
+function centroid(landmarks) {
+  let x = 0;
+  let y = 0;
+  for (const p of landmarks) {
+    x += p.x;
+    y += p.y;
+  }
+  return { x: x / landmarks.length, y: y / landmarks.length };
+}
+
+el("run").addEventListener("click", async () => {
+  const button = el("run");
+  button.disabled = true;
+  try {
+    await loadModel();
+    const image = await loadImage("hand-sample.jpg");
+    setStatus("Running the clip: one landmarker call per frame, identity carried by nearest position.");
+
+    let track = null;
+    let lost = 0;
+    let foundFrames = 0;
+    const ids = new Set();
+    const started = performance.now();
+
+    for (let t = 0; t < FRAMES; t += 1) {
+      drawFrame(image, t);
+      const result = landmarker.detectForVideo(canvas, performance.now());
+      const hands = result.landmarks || [];
+      if (hands.length) {
+        const c = centroid(hands[0]);
+        foundFrames += 1;
+        lost = 0;
+        if (!track || Math.hypot(c.x - track.x, c.y - track.y) > 0.45) {
+          track = { id: ids.size + 1, x: c.x, y: c.y, trail: [] };
+          ids.add(track.id);
+        } else {
+          track.x = track.x * 0.7 + c.x * 0.3;
+          track.y = track.y * 0.7 + c.y * 0.3;
+        }
+        track.trail.push({ x: track.x, y: track.y });
+        if (track.trail.length > 60) track.trail.shift();
+        ctx.strokeStyle = "#4f46e5";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(track.x * canvas.width - 60, track.y * canvas.height - 60, 120, 120);
+        ctx.fillStyle = "#4f46e5";
+        ctx.font = "14px system-ui, sans-serif";
+        ctx.fillText(`hand ${track.id}`, track.x * canvas.width - 58, track.y * canvas.height - 66);
+        ctx.beginPath();
+        track.trail.forEach((p, i) => {
+          const px = p.x * canvas.width;
+          const py = p.y * canvas.height;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      } else {
+        lost += 1;
+        if (lost > 8) track = null;
+      }
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+
+    const elapsed = (performance.now() - started) / 1000;
+    el("frames").textContent = `${FRAMES} frames, drawn and processed one at a time`;
+    el("found").textContent = `${foundFrames} of ${FRAMES} (${Math.round((foundFrames / FRAMES) * 100)}%)`;
+    el("tracks").textContent = `${ids.size} track${ids.size === 1 ? "" : "s"}`;
+    el("speed").textContent = `${(FRAMES / elapsed).toFixed(1)} frames a second on the CPU in this tab`;
+    setStatus("Done. (Simulated input: a synthetic clip from the sample photo; no camera and no video file were used.)");
+  } catch (err) {
+    setStatus(`Failed: ${err.message || err}`, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
 </body>
 </html>
