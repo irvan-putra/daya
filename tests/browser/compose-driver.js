@@ -311,6 +311,52 @@
     }
   });
 
+  /* A list longer than the cap keeps the first fifty and says so, through
+     the engine as well as through the compose box. */
+  try {
+    var many = [];
+    for (var n = 0; n < 60; n++) many.push("i" + n);
+    var capped = window.dayaEngines.run("grammar", "a list: " + many.join(", "));
+    var cappedItems = capped.recipe.sections[0].items;
+    report(
+      cappedItems.length === 50 && capped.notes.indexOf("only the first 50 items were kept") !== -1,
+      "an over-long list keeps fifty items and says so",
+      cappedItems.length + " items, notes " + JSON.stringify(capped.notes)
+    );
+  } catch (err) {
+    report(false, "over-long list", "threw: " + err.message);
+  }
+
+  /* The description and the accent a description can carry, which fill the
+     recipe's own description and theme, and two todo sections in one
+     description, which is what makes the storage key unique. */
+  try {
+    var accented = window.dayaEngines.run("rules", "a counter for pages, indigo");
+    report(
+      accented.recipe.theme && accented.recipe.theme.accent === "indigo",
+      "an accent named in the description colours the recipe",
+      JSON.stringify(accented.recipe.theme)
+    );
+    var described = window.dayaEngines.run("grammar", "a counter for pages, described as a page counter");
+    report(
+      described.recipe.description === "a page counter",
+      "a description named in the sentence fills the recipe description",
+      JSON.stringify(described.recipe.description)
+    );
+    var twoTodos = window.dayaEngines.run(
+      "grammar",
+      "a todo list with items: milk. a todo list with items: bread"
+    );
+    var keys = twoTodos.recipe.sections.map(function (s) { return s.storage_key; });
+    report(
+      keys.length === 2 && keys[0] !== keys[1],
+      "two todo sections in one description get different storage keys",
+      JSON.stringify(keys)
+    );
+  } catch (err) {
+    report(false, "description and accent", "threw: " + err.message);
+  }
+
   /* The size limits: a list or todo longer than the cap keeps the first
      fifty and says so, and a text body longer than the schema allows is cut. */
   try {
