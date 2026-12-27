@@ -492,6 +492,9 @@
       ["bayes", "text", null],
       ["grammar", "", "no recognizable sections"],
       ["rules", "", "the description is empty"],
+      ["template", "a 25 minute timer for", null],
+      ["template", "a counter for", null],
+      ["template", "timer for 25 minutes please", null],
     ];
     refusals.forEach(function (entry) {
       var got = "";
@@ -501,7 +504,9 @@
         got = err.message;
       }
       report(
-        entry[2] === null ? got.indexOf("bayes engine could not parse") !== -1 : got === entry[2],
+        entry[2] === null
+          ? got.indexOf("engine could not") !== -1 || got.indexOf("could not match") !== -1
+          : got === entry[2],
         entry[0] + " refuses " + JSON.stringify(entry[1]),
         got.slice(0, 90)
       );
