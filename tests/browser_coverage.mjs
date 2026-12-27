@@ -27,36 +27,49 @@ function pathname(url, workdir) {
 }
 
 function printCoverage(name, scripts, workdir) {
+  /* Every range is kept, not only the counts. Three passes measure one page -
+     the compose pass, the classifier pass, the browser-AI and in-page passes -
+     and a report that holds only counts cannot be unioned with another pass's;
+     the most it allows is a maximum, which is not three passes covering three
+     sets of lines. */
   const totals = new Map();
   for (const entry of scripts) {
     if (!entry.url || SCAFFOLDING.test(entry.url)) continue;
-    let covered = 0;
-    let total = 0;
+    /* The pass is part of the key: every pass builds its own harness page in its
+       own temporary directory, so all three are called /harness.html and a key of
+       the path alone would merge three different files into one. */
+    const file = name + ':' + pathname(entry.url, workdir);
+    const ranges = totals.get(file) || new Map();
     for (const fn of entry.functions) {
       for (const range of fn.ranges) {
-        total += 1;
-        if (range.count > 0) covered += 1;
+        const key = range.startOffset + '-' + range.endOffset;
+        ranges.set(key, Math.max(ranges.get(key) || 0, range.count));
       }
     }
-    const previous = totals.get(entry.url) || { covered: 0, total: 0 };
-    totals.set(entry.url, {
-      covered: previous.covered + covered,
-      total: previous.total + total,
-    });
+    totals.set(file, ranges);
   }
   const files = [...totals.entries()]
-    .map(([url, counts]) => ({ url, ...counts }))
-    .sort((a, b) => a.url.localeCompare(b.url));
+    .map(([file, ranges]) => {
+      let covered = 0;
+      for (const count of ranges.values()) if (count > 0) covered += 1;
+      return {
+        file,
+        covered,
+        total: ranges.size,
+        ranges: [...ranges.entries()].map(([key, count]) => {
+          const [startOffset, endOffset] = key.split('-').map(Number);
+          return { startOffset, endOffset, count };
+        }),
+      };
+    })
+    .sort((a, b) => a.file.localeCompare(b.file));
   const covered = files.reduce((n, f) => n + f.covered, 0);
   const total = files.reduce((n, f) => n + f.total, 0);
   console.log(`browser coverage (${name}): ${files.length} scripts, ranges ${covered}/${total}`);
-  for (const f of files) console.log(`  ${pathname(f.url, workdir)} ${f.covered}/${f.total}`);
+  for (const f of files) console.log(`  ${f.file} ${f.covered}/${f.total}`);
   // Written as well as printed: the gate reads a report, and a run that writes none is a failure
   // there rather than a figure nobody kept.
-  writeFileSync(
-    `coverage-browser-${name}.json`,
-    JSON.stringify({ files: files.map((f) => ({ ...f, file: pathname(f.url, workdir) })) }, null, 1)
-  );
+  writeFileSync(`coverage-browser-${name}.json`, JSON.stringify({ files }, null, 1));
 }
 
 // Runs the harness and returns the exit code the caller should exit with:

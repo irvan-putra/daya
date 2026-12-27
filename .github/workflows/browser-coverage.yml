@@ -40,14 +40,24 @@ jobs:
       - name: view
         if: always()
         run: node tests/browser_test_view.mjs 2>&1 | tee coverage-browser-view.txt
-      - name: Gate the figures at every range covered
-        # Every driver's report: a driver that wrote none fails here, and so does a file with a
-        # range left at zero.
+      - name: Test the merge itself
+        # The merge is code, so it is tested like code: a union of two passes' ranges, a file only one
+        # pass loaded, and a counts-only report refused rather than merged as though counts were ranges.
+        run: node tests/merge_coverage.test.mjs
+      - name: Merge the passes into one figure
+        # The compose page is measured by more than one pass, and each pass exists because its state
+        # cannot run in the same browser as the others. The figure worth gating is their union, which
+        # is why the reports keep every range rather than only the counts.
         run: |
-          python3 tools/browser-coverage-gate.py \
+          node tests/merge_coverage.mjs \
             coverage-browser-web.json \
             coverage-browser-compose.json \
             coverage-browser-view.json
+      - name: Gate the merged figure at every range covered
+        # Every driver's report: a driver that wrote none fails here, and so does a file with a
+        # range left at zero.
+        run: |
+          python3 tools/browser-coverage-gate.py coverage-browser-merged.json
       - name: Keep the figures these runs measured
         if: always()
         uses: actions/upload-artifact@v4
