@@ -216,7 +216,41 @@
     { engine: "auto", input: "twenty five minute timer", check: function (r, out) {
       return out.engine === "grammar" && r.sections[0].seconds === 1500; } },
     { engine: "auto", input: "25 minute timre", check: function (r, out) {
-      return out.engine === "template" && r.sections[0].seconds === 1500; } }
+      return out.engine === "template" && r.sections[0].seconds === 1500; } },
+    /* The same families of description through each engine's own path: a todo
+       with starter items, a plain list, a text note and a counter. These are
+       the shapes the engines build sections from, so they are what drives
+       assemble/make and each engine's own section builder. */
+    { engine: "grammar", input: "a shopping list with items: rice, eggs and coffee, called Groceries", check: function (r) {
+      return r.sections[0].type === "todo" && r.sections[0].items.indexOf("eggs") !== -1; } },
+    { engine: "template", input: "a list of: milk, bread", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
+    { engine: "grammar", input: "a text note called Notes with body: hello there", check: function (r) {
+      return r.sections[0].type === "text"; } },
+    { engine: "bayes", input: "a list of groceries", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].items.length === 1; } },
+    { engine: "grammar", input: "a counter for pages starting at 5", check: function (r) {
+      return r.sections[0].type === "counter"; } },
+    { engine: "rules", input: "text: some words", check: function (r) {
+      return r.sections[0].type === "text" && r.sections[0].body === "some words"; } },
+    { engine: "rules", input: "a counter for pages", check: function (r) {
+      return r.sections[0].type === "counter" && r.sections[0].start === 0; } },
+    { engine: "rules", input: "a list: milk, bread", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
+    { engine: "grammar", input: "a list: milk, bread", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].heading === null; } },
+    { engine: "grammar", input: "pomodoro", check: function (r) {
+      return r.sections[0].type === "timer" && r.sections[0].seconds === 1500; } },
+    { engine: "template", input: "a todo list with items: milk and bread", check: function (r) {
+      return r.sections[0].type === "todo" && r.sections[0].items.length === 2; } },
+    { engine: "template", input: "a counter for pages", check: function (r) {
+      return r.sections[0].type === "counter"; } },
+    { engine: "bayes", input: "a text note about the meeting", check: function (r) {
+      return r.sections[0].type === "text" && r.sections[0].body.length > 0; } },
+    { engine: "bayes", input: "a todo list with items: milk, bread", check: function (r) {
+      return r.sections[0].type === "todo" && r.sections[0].items.length === 2; } },
+    { engine: "bayes", input: "text: hello world", check: function (r) {
+      return r.sections[0].type === "text" && r.sections[0].body === "hello world"; } }
   ];
 
   engineCases.forEach(function (c, i) {
