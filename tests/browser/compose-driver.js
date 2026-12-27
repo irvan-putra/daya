@@ -327,6 +327,62 @@
     report(false, "over-long list", "threw: " + err.message);
   }
 
+  /* The limits the describe box enforces on what a person types: an item
+     longer than the cap, a text section longer than its cap, an empty list,
+     and a description longer than the whole limit. Each asserts the note or
+     the refusal, not just that something came back. */
+  try {
+    var longItem = "a list: " + new Array(260).join("x") + ", short one";
+    var itemOut = window.dayaCore.describe(longItem);
+    report(
+      (itemOut.notes || []).some(function (n) { return n.indexOf("is over 200 characters") !== -1; }),
+      "an over-long list item is truncated and the note says so",
+      JSON.stringify(itemOut.notes)
+    );
+    report(
+      itemOut.recipe.sections[0].items[0].length === 200,
+      "the over-long item is cut to the cap",
+      String(itemOut.recipe.sections[0].items[0].length)
+    );
+
+    var longText = "a text: " + new Array(2100).join("y");
+    var textOut = window.dayaCore.describe(longText);
+    report(
+      (textOut.notes || []).some(function (n) { return n.indexOf("text section is over 2000 characters") !== -1; }),
+      "an over-long text section is truncated and the note says so",
+      JSON.stringify(textOut.notes)
+    );
+
+    // "a list:" with nothing after it is refused as unrecognisable rather than
+    // reaching the "a list needs at least one item" note, which the phrasing
+    // cannot produce: the pattern wants an item to match at all.
+    var emptyList = null;
+    try {
+      window.dayaCore.describe("a list:");
+    } catch (err) {
+      emptyList = err.message;
+    }
+    report(
+      emptyList !== null && emptyList.indexOf("no recognizable sections") !== -1,
+      "a list with nothing after it is refused as unrecognisable",
+      String(emptyList)
+    );
+
+    var tooLong = null;
+    try {
+      window.dayaCore.describe(new Array(8200).join("z"));
+    } catch (err) {
+      tooLong = err.message;
+    }
+    report(
+      tooLong !== null && tooLong.indexOf("the description is too long") !== -1,
+      "a description over the whole limit is refused",
+      String(tooLong)
+    );
+  } catch (err) {
+    report(false, "describe limits", "threw: " + err.message);
+  }
+
   /* The description and the accent a description can carry, which fill the
      recipe's own description and theme, and two todo sections in one
      description, which is what makes the storage key unique. */
