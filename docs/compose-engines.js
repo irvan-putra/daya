@@ -167,14 +167,26 @@
     return seen ? { value: total, next: j } : null;
   }
 
+  /* The unit arrives as the word the description used, which may already be
+     plural: "2 hours" was being reported as "2 hourss" because the note
+     appended an s to it. */
+  function unitWord(unit, value) {
+    var singular = unit.charAt(unit.length - 1) === "s" ? unit.slice(0, -1) : unit;
+    return value === 1 ? singular : singular + "s";
+  }
+
   function clampSeconds(value, unit, notes) {
     var seconds = value * UNITS[unit];
     if (seconds > 3600) {
-      notes.push("timer of " + value + " " + unit + "s is over the 3600 second limit; capped");
+      notes.push(
+        "timer of " + value + " " + unitWord(unit, value) + " is over the 3600 second limit; capped"
+      );
       seconds = 3600;
     }
     if (seconds < 5) {
-      notes.push("timer of " + value + " " + unit + "s is under the 5 second minimum; raised to 5");
+      notes.push(
+        "timer of " + value + " " + unitWord(unit, value) + " is under the 5 second minimum; raised to 5"
+      );
       seconds = 5;
     }
     return seconds;
