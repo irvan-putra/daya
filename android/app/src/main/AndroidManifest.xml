@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.vanipy.daya"
-    android:versionCode="1"
-    android:versionName="0.1.0">
-
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- The pages themselves are bundled. The network is for the model files a
          page downloads on first use, and for the JavaScript runtimes those

@@ -45,14 +45,43 @@ loaded cannot run its demo until it has been online once.
 
 ## Build
 
-    ANDROID_HOME=/path/to/sdk sh android/build.sh
+    cd android && ./gradlew assembleDebug
 
-Needs an SDK with `platforms/android-34` and `build-tools/34.0.0`, and a JDK 11 or
-newer. No Gradle, no AndroidX, no dependency downloads: the build is aapt2,
-javac, d8, zipalign and apksigner, in that order, and it produces
-`android/build/daya-v0.1.0.apk`.
+Needs a JDK 17 and an Android SDK with `platforms/android-35`; Gradle and the
+Android Gradle Plugin come in through the wrapper. The build produces
+`android/app/build/outputs/apk/debug/daya-v0.1.0-debug.apk`. A release APK is
+signed with the app's own key when `DAYA_KEYSTORE_FILE`, `DAYA_STORE_PASSWORD`,
+`DAYA_KEY_ALIAS` and `DAYA_KEY_PASSWORD` are set, and left unsigned otherwise.
 
-The debug keystore is generated into `build/` on first use and is not committed.
+The assets are made during the build: `docs/*.html`, `*.css` and `*.js` are copied
+in unchanged, and `assets-src/` supplies the shim, the models list and the models
+screen. Nothing is committed twice, so the pages inside the APK are the pages the
+web version publishes.
+
+## Checks
+
+    sh tools/check-android.sh
+
+Format (`spotlessCheck`, google-java-format), the unit tests under JaCoCo with the
+same 100% line-and-branch gate the Python tools have, Android Lint, and the debug
+and instrumented-test APKs. The emulator workflow runs that same list and then
+installs the app on a device for the smoke test, because the microphone prompt,
+the sensors and the downloads are things only a phone can settle.
+
+## Why Gradle, when the build was a shell script
+
+The build was aapt2, javac, d8, zipalign and apksigner in `android/build.sh`,
+chosen to keep the APK small: no Gradle, no AndroidX, no dependency downloads. It
+did that, and it also had nowhere to put a test, a coverage gate or a lint run, so
+the Android code was the only code here with no checks.
+
+The conversion costs nothing in size, measured rather than assumed: the hand build
+produced a 154,946-byte APK, and the Gradle release build signed with the same
+debug key produces 155,092 bytes, 146 bytes more. That difference is the manifest
+and two metadata files AGP adds, against a dex 444 bytes smaller. The unsigned
+release APK is 144,709 bytes, smaller than the hand build because the signing
+block is most of what separates them. Nothing was added to the app: no AndroidX,
+no dependencies, and the pages are still almost all of it.
 
 ## The models list
 
