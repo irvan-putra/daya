@@ -11,6 +11,7 @@
 // The browser work is tools/v8-coverage.cjs, the same collector the other
 // repositories use, so a browser is the only thing this needs installed.
 
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename } from 'node:path';
 
@@ -50,6 +51,12 @@ function printCoverage(name, scripts, workdir) {
   const total = files.reduce((n, f) => n + f.total, 0);
   console.log(`browser coverage (${name}): ${files.length} scripts, ranges ${covered}/${total}`);
   for (const f of files) console.log(`  ${pathname(f.url, workdir)} ${f.covered}/${f.total}`);
+  // Written as well as printed: the gate reads a report, and a run that writes none is a failure
+  // there rather than a figure nobody kept.
+  writeFileSync(
+    `coverage-browser-${name}.json`,
+    JSON.stringify({ files: files.map((f) => ({ ...f, file: pathname(f.url, workdir) })) }, null, 1)
+  );
 }
 
 // Runs the harness and returns the exit code the caller should exit with:

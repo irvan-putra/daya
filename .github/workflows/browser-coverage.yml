@@ -40,11 +40,21 @@ jobs:
       - name: view
         if: always()
         run: node tests/browser_test_view.mjs 2>&1 | tee coverage-browser-view.txt
+      - name: Gate the figures at every range covered
+        # Every driver's report: a driver that wrote none fails here, and so does a file with a
+        # range left at zero.
+        run: |
+          python3 tools/browser-coverage-gate.py \
+            coverage-browser-web.json \
+            coverage-browser-compose.json \
+            coverage-browser-view.json
       - name: Keep the figures these runs measured
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: daya-browser-coverage
-          path: coverage-browser-*.txt
+          path: |
+            coverage-browser-*.json
+            coverage-browser-*.txt
           if-no-files-found: warn
           retention-days: 14
