@@ -327,6 +327,36 @@
     report(false, "over-long list", "threw: " + err.message);
   }
 
+  /* The same caps through the engines, which is the path the compose box
+     actually takes: the item is truncated there too, and only the rules
+     engine also records the note. */
+  try {
+    var engLong = "a list: " + new Array(260).join("x") + ", b";
+    ["rules", "template", "grammar"].forEach(function (eng) {
+      var out = window.dayaEngines.run(eng, engLong);
+      var item = out.recipe.sections[0].items[0];
+      report(
+        item.length === 200,
+        eng + " truncates an over-long list item to the cap",
+        String(item.length)
+      );
+    });
+    var rulesOut = window.dayaEngines.run("rules", engLong);
+    report(
+      (rulesOut.notes || []).some(function (n) { return n.indexOf("is over 200 characters") !== -1; }),
+      "the rules engine records the truncation note",
+      JSON.stringify(rulesOut.notes)
+    );
+    var engText = window.dayaEngines.run("rules", "a text: " + new Array(2100).join("y"));
+    report(
+      (engText.notes || []).some(function (n) { return n.indexOf("text section is over 2000 characters") !== -1; }),
+      "the rules engine records the over-long text note",
+      JSON.stringify(engText.notes)
+    );
+  } catch (err) {
+    report(false, "engine limits", "threw: " + err.message);
+  }
+
   /* The limits the describe box enforces on what a person types: an item
      longer than the cap, a text section longer than its cap, an empty list,
      and a description longer than the whole limit. Each asserts the note or
