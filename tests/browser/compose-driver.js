@@ -280,7 +280,16 @@
     { engine: "template", input: "list of milk, bread", check: function (r) {
       return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
     { engine: "template", input: "list milk and bread", check: function (r) {
-      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } }
+      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
+    /* The two duration notes, word for word: a plural unit the description
+       already gave ("2 hours", not "2 hourss") and a singular one below the
+       minimum ("1 second"). */
+    { engine: "grammar", input: "a timer for 2 hours", check: function (r, out) {
+      return r.sections[0].seconds === 3600 &&
+        out.notes.join(" ").indexOf("timer of 2 hours is over the 3600 second limit; capped") !== -1; } },
+    { engine: "grammar", input: "a 1 second timer", check: function (r, out) {
+      return r.sections[0].seconds === 5 &&
+        out.notes.join(" ").indexOf("timer of 1 second is under the 5 second minimum; raised to 5") !== -1; } }
   ];
 
   engineCases.forEach(function (c, i) {
@@ -297,6 +306,58 @@
       report(false, name, "threw: " + err.message);
     }
   });
+
+  /* The prompt-and-paste path: the messages handed to an in-page model, the
+     single-string prompt for an external chatbot, and the reader that pulls a
+     recipe out of whatever the chatbot replied. */
+  try {
+    var messages = window.dayaCore.aiChatMessages("a 25 minute timer", null);
+    report(
+      messages.length === 6 && messages[5].content.indexOf("a 25 minute timer") !== -1,
+      "ai messages carry the description as the last user turn",
+      JSON.stringify(messages[messages.length - 1])
+    );
+    var retry = window.dayaCore.aiChatMessages("a 25 minute timer", ["title: must be a string"]);
+    report(
+      retry[5].content.indexOf("previous JSON failed validation") !== -1 &&
+        retry[5].content.indexOf("title: must be a string") !== -1,
+      "ai messages carry the validation errors on a retry",
+      JSON.stringify(retry[5].content.slice(0, 120))
+    );
+    var flat = window.dayaCore.aiPrompt("a 25 minute timer", null);
+    report(
+      flat.indexOf("system:") === 0 && flat.slice(-10) === "assistant:" && flat.indexOf("a 25 minute timer") !== -1,
+      "the single-string prompt flattens the messages and ends on the assistant turn",
+      JSON.stringify(flat.slice(-40))
+    );
+    var prompt = window.dayaCore.chatbotPrompt("a 25 minute timer");
+    report(
+      prompt.indexOf("App description: a 25 minute timer") !== -1 && prompt.indexOf("Example recipe") !== -1,
+      "the chatbot prompt carries the description and an example",
+      JSON.stringify(prompt.slice(0, 80))
+    );
+    report(
+      window.dayaCore.chatbotPrompt("   ").indexOf("<your app description here>") !== -1,
+      "an empty description leaves a placeholder in the prompt",
+      "placeholder missing"
+    );
+  } catch (err) {
+    report(false, "prompt path", "threw: " + err.message);
+  }
+
+  try {
+    var fenced = window.dayaCore.extractJson('Here you go:\n```json\n{"domain":"web","title":"x"}\n```');
+    report(
+      fenced !== null && fenced.domain === "web",
+      "a recipe inside a fenced reply is read",
+      JSON.stringify(fenced)
+    );
+    report(window.dayaCore.extractJson("no json in here") === null, "a reply with no JSON reads as null", "not null");
+    report(window.dayaCore.extractJson('{"a": 1') === null, "an unclosed object reads as null", "not null");
+    report(window.dayaCore.extractJson("{bad}") === null, "an unparseable object reads as null", "not null");
+  } catch (err) {
+    report(false, "paste reader", "threw: " + err.message);
+  }
 
   /* Bayes must admit low confidence instead of guessing. */
   try {
