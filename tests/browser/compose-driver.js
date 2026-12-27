@@ -360,6 +360,8 @@
         return r.title === "Groceries" && r.sections[0].storage_key === "groceries-todo"; }],
       /* Issue #35: the name may come before the items as well as after them,
          and the result must be the list the description meant. */
+      ['a todo list called "!!!" with items: milk', function (r) {
+        return r.sections[0].storage_key === "app-todo"; }],
       ['a counter for pages, described as a page counter, indigo', function (r) {
         return r.description === "a page counter" && r.theme && r.theme.accent === "indigo"; }],
       ['a shopping list called "Groceries" with items: milk, bread', function (r) {
@@ -552,6 +554,47 @@
       templatePomodoro.recipe.sections[0].seconds === 1500,
       "the template engine reads a bare pomodoro too",
       JSON.stringify(templatePomodoro.recipe.sections[0])
+    );
+    var listItems = window.dayaEngines.run("template", "a list items");
+    report(
+      JSON.stringify(listItems.recipe.sections[0].items) === JSON.stringify(["items"]),
+      "the template list form reads a bare word as its item",
+      JSON.stringify(listItems.recipe.sections[0].items)
+    );
+    var grammarListItems = window.dayaEngines.run("grammar", "a list items");
+    report(
+      JSON.stringify(grammarListItems.recipe.sections[0].items) === JSON.stringify(["items"]),
+      "the grammar list form reads it the same way",
+      JSON.stringify(grammarListItems.recipe.sections[0].items)
+    );
+    var andMore = window.dayaEngines.run("grammar", "a 25 minute timer for focus and more");
+    report(
+      andMore.recipe.sections[0].label === "Focus and more",
+      "a timer label keeps the words after and",
+      JSON.stringify(andMore.recipe.sections[0])
+    );
+    var bayesColon = window.dayaEngines.run("bayes", "text: hello there");
+    report(
+      bayesColon.recipe.sections[0].body === "hello there",
+      "bayes reads a text body after a colon",
+      JSON.stringify(bayesColon.recipe.sections[0])
+    );
+    var focusTimer = window.dayaEngines.run("bayes", "a focus timer");
+    report(
+      focusTimer.recipe.sections[0].seconds === 1500,
+      "bayes reads a bare focus timer as 25 minutes",
+      JSON.stringify(focusTimer.recipe.sections[0])
+    );
+    var noDuration = "";
+    try {
+      window.dayaEngines.run("bayes", "a timer");
+    } catch (err) {
+      noDuration = err.message;
+    }
+    report(
+      noDuration.indexOf("bayes: timer intent but no duration found") !== -1,
+      "bayes refuses a timer with no duration, and says which intent it heard",
+      noDuration.slice(0, 90)
     );
     var bayesCounter = window.dayaEngines.run("bayes", "a counter");
     report(
