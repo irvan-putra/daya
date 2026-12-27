@@ -51,6 +51,46 @@
       JSON.stringify(got.errors) + " expected " + JSON.stringify(c.errors));
   });
 
+  /* A recipe can arrive from a chatbot paste, so its malformed shapes are
+     states a person can produce. Each one is a single wrong thing in an
+     otherwise valid recipe, and the error it must come back with is asserted
+     exactly. */
+  var malformed = [
+    ["a section that is not an object", 42, ["sections[0]: must be an object"]],
+    [
+      "a quiz answer outside its choices",
+      { type: "quiz", question: "q?", choices: ["a", "b"], answer: 5 },
+      ["sections[0].answer: must be between 0 and 1, got 5"],
+    ],
+    [
+      "a quiz with no answer",
+      { type: "quiz", question: "q?", choices: ["a", "b"] },
+      ["sections[0].answer: is required"],
+    ],
+    [
+      "a todo whose starter items are not a list",
+      { type: "todo", storage_key: "k", items: "nope" },
+      ["sections[0].items: must be a list of 0..50 starter items"],
+    ],
+    [
+      "a section type nobody implements",
+      { type: "nope" },
+      ["sections[0].type: must be one of: text, list, counter, quiz, timer, todo"],
+    ],
+  ];
+  malformed.forEach(function (entry) {
+    var got = window.dayaCore.validateRecipe({
+      domain: "web",
+      title: "ok",
+      sections: [entry[1]],
+    });
+    report(
+      JSON.stringify(got.errors) === JSON.stringify(entry[2]),
+      "validate rejects " + entry[0],
+      JSON.stringify(got.errors) + " expected " + JSON.stringify(entry[2])
+    );
+  });
+
   /* Deterministic route through the real compose page DOM. */
   try {
     document.getElementById("description").value =
