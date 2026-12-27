@@ -10,7 +10,30 @@ COVERAGE_JSON = {
                "percent_covered": 97.25},
 }
 
-class CoverageJson(unittest.TestCase):
+class EnvIsolated(unittest.TestCase):
+    """Clear the runner's run id and attempt before every test.
+
+    A re-run of the workflow exports GITHUB_RUN_ATTEMPT=2 to every test, and the
+    recorder appends it to whatever run id it is given - so a test that names its
+    own run id recorded "51940000000.2" and failed on a second attempt and nowhere
+    else. One of five such tests found by searching the estate, not a one-off.
+    """
+
+    def setUp(self):
+        self._ambient = {}
+        for key in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"):
+            self._ambient[key] = os.environ.pop(key, None)
+        self.addCleanup(self._restore_ambient)
+
+    def _restore_ambient(self):
+        for key, value in self._ambient.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+class CoverageJson(EnvIsolated):
     def test_totals(self):
         c = cpt.parse_coverage_json(COVERAGE_JSON)
         self.assertEqual(c["statements_covered"], 389)
@@ -39,7 +62,7 @@ class CoverageJson(unittest.TestCase):
         self.assertIsNone(c.get("lines"))
         self.assertIsNone(c.get("statements_covered"))
 
-class OtherFormats(unittest.TestCase):
+class OtherFormats(EnvIsolated):
     def test_jacoco_counters(self):
         xml = ('<report><counter type="LINE" missed="1" covered="9"/>'
                '<counter type="BRANCH" missed="0" covered="4"/>'
@@ -63,8 +86,9 @@ class OtherFormats(unittest.TestCase):
         c = cpt.parse_istanbul(doc)
         self.assertEqual((c["lines"], c["branches"], c["functions"]), (50.0, 50.0, 100.0))
 
-class History(unittest.TestCase):
+class History(EnvIsolated):
     def setUp(self):
+        super().setUp()
         self.dir = tempfile.mkdtemp()
         self.history = os.path.join(self.dir, "coverage-history.json")
 
@@ -114,8 +138,9 @@ class History(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-class MainPaths(unittest.TestCase):
+class MainPaths(EnvIsolated):
     def setUp(self):
+        super().setUp()
         self.dir = tempfile.mkdtemp()
         self.history = os.path.join(self.dir, "coverage-history.json")
 
