@@ -20,6 +20,14 @@ const { collect } = require('../tools/v8-coverage.cjs');
 
 const SCAFFOLDING = /-(?:seeder|mock|driver)\.js$/;
 
+/* A supplement pass exists to enter one state the main passes cannot - the
+   classifier's load guard, driven by a caller rather than by the page's button.
+   The page it builds is scaffolding for that one call, not a page any journey
+   drives, so its harness is left out of the figure rather than gated as product
+   code. The page's own scripts it loads are still counted, and merge with the
+   main pass's. */
+const SUPPLEMENT_PASSES = new Set(['preload']);
+
 function pathname(url, workdir) {
   const prefix = 'file://' + workdir;
   if (url.startsWith(prefix)) return url.slice(prefix.length);
@@ -35,10 +43,14 @@ function printCoverage(name, scripts, workdir) {
   const totals = new Map();
   for (const entry of scripts) {
     if (!entry.url || SCAFFOLDING.test(entry.url)) continue;
-    /* The pass is part of the key: every pass builds its own harness page in its
-       own temporary directory, so all three are called /harness.html and a key of
-       the path alone would merge three different files into one. */
-    const file = name + ':' + pathname(entry.url, workdir);
+    /* The page's own scripts are keyed by their path, so a pass that covers part
+       of one merges with the pass that covers the rest. The harness page is the
+       exception: every pass builds its own in its own temporary directory, so all
+       of them are called /harness.html and the path alone would merge different
+       pages into one - there the pass is part of the key. */
+    const script = pathname(entry.url, workdir);
+    if (/\/harness\.html$/.test(script) && SUPPLEMENT_PASSES.has(name)) continue;
+    const file = /\/harness\.html$/.test(script) ? name + ':' + script : script;
     const ranges = totals.get(file) || new Map();
     for (const fn of entry.functions) {
       for (const range of fn.ranges) {

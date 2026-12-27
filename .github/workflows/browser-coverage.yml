@@ -40,6 +40,12 @@ jobs:
       - name: view
         if: always()
         run: node tests/browser_test_view.mjs 2>&1 | tee coverage-browser-view.txt
+      # The classifier loaded by a caller rather than by the page's button: load() with no status
+      # callback. The page's own call site always passes one, so this is the only way that guard is
+      # entered, and it is a public API - a caller reaching it is a real use.
+      - name: classifier preload
+        if: always()
+        run: node tests/browser_test_preload.mjs
       - name: Test the merge itself
         # The merge is code, so it is tested like code: a union of two passes' ranges, a file only one
         # pass loaded, and a counts-only report refused rather than merged as though counts were ranges.
@@ -52,7 +58,8 @@ jobs:
           node tests/merge_coverage.mjs \
             coverage-browser-web.json \
             coverage-browser-compose.json \
-            coverage-browser-view.json
+            coverage-browser-view.json \
+            coverage-browser-preload.json
       - name: Gate the merged figure at every range covered
         # Every driver's report: a driver that wrote none fails here, and so does a file with a
         # range left at zero.
