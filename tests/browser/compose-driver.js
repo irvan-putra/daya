@@ -3,6 +3,14 @@
 // report into <pre id="daya-test-results">.
 (function () {
   var out = [];
+  /* The glue checks below replace isLoaded/classify with doubles. The
+     classifier phase at the end drives the module itself, so it puts the real
+     functions back first. */
+  var realClassifier = {
+    isLoaded: window.dayaClassifier && window.dayaClassifier.isLoaded,
+    load: window.dayaClassifier && window.dayaClassifier.load,
+    classify: window.dayaClassifier && window.dayaClassifier.classify
+  };
   function report(cond, name, detail) {
     out.push((cond ? "PASS " : "FAIL ") + name + (cond ? "" : " :: got " + detail));
   }
@@ -345,10 +353,136 @@
   var status = document.getElementById("browser-ai-status").textContent;
   report(status.trim().length > 20, "browser AI availability explained", status);
 
-  var fails = out.filter(function (r) { return r.indexOf("FAIL") === 0; });
-  var pre = document.createElement("pre");
-  pre.id = "daya-test-results";
-  pre.textContent = "DAYA-TEST " + (fails.length ? "FAILURES " + fails.length : "ALL PASS " + out.length) +
-    "\n" + out.join("\n");
-  document.body.appendChild(pre);
+  /* Route: the classifier. Loaded from the stub served in place of the
+     transformers module (see transformers-stub.js), then driven as a person
+     would: choose the route, tap load, type a description, build. */
+  var classifier = window.dayaClassifier;
+  if (!classifier) {
+    report(false, "the page exposes window.dayaClassifier", "missing");
+    finish();
+    return;
+  }
+  classifier.isLoaded = realClassifier.isLoaded;
+  classifier.load = realClassifier.load;
+  classifier.classify = realClassifier.classify;
+  report(classifier.isLoaded() === false, "classifier not loaded until the tap", classifier.isLoaded());
+  var radio = document.getElementById("radio-classifier");
+  radio.checked = true;
+  radio.dispatchEvent(new Event("change"));
+  report(
+    document.getElementById("load-classifier").hidden === false,
+    "choosing the classifier route offers the load",
+    document.getElementById("load-classifier").hidden
+  );
+
+  document.getElementById("load-classifier").click();
+  report(
+    readText("classifier-status") === "Loading runtime and model (~30 MB, one time)...",
+    "the classifier tap says what it is about to do",
+    readText("classifier-status")
+  );
+
+  var waited = 0;
+  (function whenLoaded() {
+    if (classifier.isLoaded() && readText("classifier-status").indexOf("Classifier loaded") === 0) {
+      afterClassifierLoad();
+      return;
+    }
+    waited += 10;
+    if (waited > 3000) {
+      report(false, "the classifier reports loaded", readText("classifier-status"));
+      finish();
+      return;
+    }
+    setTimeout(whenLoaded, 10);
+  })();
+
+  function afterClassifierLoad() {
+    report(true, "the classifier reports loaded", "loaded");
+    report(
+      document.getElementById("load-classifier").hidden === true,
+      "the classifier load button goes away once loaded",
+      document.getElementById("load-classifier").hidden
+    );
+    report(
+      readText("classifier-status").indexOf("kept by the browser's cache") !== -1,
+      "the classifier says the model is kept for next time",
+      readText("classifier-status")
+    );
+
+    var declined = "";
+    try {
+      classifier.extractWithIntent("quiz", "a two-question quiz", function () {
+        throw new Error("no engine should run for a declined intent");
+      });
+    } catch (err) {
+      declined = err.message || String(err);
+    }
+    report(
+      declined.indexOf("can only extract") !== -1 && declined.indexOf("quiz") !== -1,
+      "an intent with no extractor is declined, naming it",
+      declined
+    );
+
+    document.getElementById("description").value = "a 25 minute timer for focus, called Focus";
+    document.getElementById("go").click();
+    report(
+      readText("classifier-status") === "Classifying...",
+      "the classifier build says it is classifying",
+      readText("classifier-status")
+    );
+
+    var waitedForResult = 0;
+    (function whenBuilt() {
+      var heading = readText("result-heading");
+      if (document.getElementById("result-card").hidden === false && heading.indexOf("classifier") !== -1) {
+        report(heading === "Recipe (classifier + rules)", "a classifier recipe is shown with its engine", heading);
+        var stub = window.__transformersStub || {};
+        report(
+          stub.pipeline >= 1 && stub.classify >= 1,
+          "the module the page imported was served and its pipeline ran",
+          JSON.stringify(stub)
+        );
+        report(
+          readText("notes").indexOf("Classifier heard: 'timer'") !== -1,
+          "the heard intent is reported with its score",
+          readText("notes")
+        );
+        report(
+          readText("notes").indexOf("the model wrote no JSON") !== -1,
+          "the classifier route says the model wrote no JSON",
+          readText("notes")
+        );
+        report(
+          readText("recipe-out").indexOf('"timer"') !== -1,
+          "the classifier recipe carries a timer section",
+          readText("recipe-out")
+        );
+        report(readText("classifier-status") === "", "the classifier status clears after the build", readText("classifier-status"));
+        finish();
+        return;
+      }
+      waitedForResult += 10;
+      if (waitedForResult > 3000) {
+        report(false, "a classifier recipe is shown", heading + " / " + readText("notes"));
+        finish();
+        return;
+      }
+      setTimeout(whenBuilt, 10);
+    })();
+  }
+
+  function readText(id) {
+    var el = document.getElementById(id);
+    return el ? el.textContent : "<missing #" + id + ">";
+  }
+
+  function finish() {
+    var fails = out.filter(function (r) { return r.indexOf("FAIL") === 0; });
+    var pre = document.createElement("pre");
+    pre.id = "daya-test-results";
+    pre.textContent = "DAYA-TEST " + (fails.length ? "FAILURES " + fails.length : "ALL PASS " + out.length) +
+      "\n" + out.join("\n");
+    document.body.appendChild(pre);
+  }
 })();

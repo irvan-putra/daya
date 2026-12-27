@@ -21,8 +21,26 @@ import { fileURLToPath } from 'node:url';
 
 import { runHarness } from './browser_coverage.mjs';
 
+// The classifier route loads @huggingface/transformers from a CDN and then a
+// ~27 MB model from huggingface.co. A CI job should not depend on that
+// download, so the module URL is served from tests/browser/transformers-stub.js
+// at the network boundary: the page's own code runs, transformers' code does
+// not. The stub is pinned to the exact specifier the page imports and refuses
+// any other task, model or dtype, so a page that changes its call fails here.
+// What this pass cannot catch is a change in transformers' own API.
+const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6';
+
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const HERE = join(ROOT, 'tests', 'browser');
+
+const classifierSource = readFileSync(join(ROOT, 'docs', 'compose-classifier.js'), 'utf8');
+if (!classifierSource.includes(`var TRANSFORMERS_URL = "${TRANSFORMERS_URL}";`)) {
+  console.error(
+    `docs/compose-classifier.js no longer imports ${TRANSFORMERS_URL}; update this pass and the stub`
+  );
+  process.exit(2);
+}
+const stubSource = readFileSync(join(HERE, 'transformers-stub.js'), 'utf8');
 
 const workdir = mkdtempSync(join(tmpdir(), 'daya-compose-'));
 for (const name of [
@@ -51,4 +69,39 @@ if (harness === page) {
 const harnessPath = join(workdir, 'harness.html');
 writeFileSync(harnessPath, harness);
 
-process.exit(await runHarness({ name: 'compose', harnessPath, workdir, budgetMs: 9000 }));
+process.exit(
+  await runHarness({
+    name: 'compose',
+    harnessPath,
+    workdir,
+    budgetMs: 9000,
+    intercept: async ({ cdp, sessionId }) => {
+      await cdp.send(
+        'Fetch.enable',
+        { patterns: [{ urlPattern: TRANSFORMERS_URL, requestStage: 'Request' }] },
+        sessionId
+      );
+      cdp.on('Fetch.requestPaused', async (params) => {
+        if (params.request.url !== TRANSFORMERS_URL) {
+          await cdp.send('Fetch.continueRequest', { requestId: params.requestId }, sessionId);
+          return;
+        }
+        await cdp.send(
+          'Fetch.fulfillRequest',
+          {
+            requestId: params.requestId,
+            responseCode: 200,
+            // A module import from a file:// page is a cross-origin fetch, so
+            // the fulfilled response needs the CORS header the real CDN sends.
+            responseHeaders: [
+              { name: 'content-type', value: 'text/javascript' },
+              { name: 'access-control-allow-origin', value: '*' },
+            ],
+            body: Buffer.from(stubSource).toString('base64'),
+          },
+          sessionId
+        );
+      });
+    },
+  })
+);

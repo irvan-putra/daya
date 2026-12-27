@@ -62,13 +62,16 @@ function printCoverage(name, scripts, workdir) {
 // Runs the harness and returns the exit code the caller should exit with:
 // 0 when the page reported every check passing, 1 when it reported a failure,
 // 2 when the page never reported (a harness or browser problem, not a check).
-export async function runHarness({ name, harnessPath, workdir, budgetMs = 9000 }) {
+export async function runHarness({ name, harnessPath, workdir, budgetMs = 9000, intercept = null }) {
   let report = null;
   let result;
   try {
     result = await collect({
       url: 'file://' + harnessPath,
       settleMs: 100,
+      // Runs before the page navigates, so a pass can serve one request from
+      // its own bytes instead of the network.
+      beforeNavigate: intercept || undefined,
       setup: async ({ cdp, sessionId }) => {
         await cdp.send(
           'Emulation.setVirtualTimePolicy',
