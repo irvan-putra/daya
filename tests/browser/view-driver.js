@@ -57,6 +57,43 @@
       firstCheck.click();
       ok("toggle goes through controller; item leaves focus view",
          titles().indexOf("finish report") === -1, titles());
+
+      window.__viewMock.setStatus("loading", null);
+      ok("loading again shows Loading...",
+         txt(document.getElementById("daya-view-status")) === "Loading...",
+         txt(document.getElementById("daya-view-status")));
+
+      window.__viewMock.setStatus("ready", null);
+      window.__viewMock.setItems([
+        { id: "item-a", title: "finish report", note: "two pages", due: "2026-11-20", done: false },
+        { id: "item-c", title: "sneaky <img src=x onerror=alert(1)>", note: null, due: null, done: false }
+      ]);
+
+      window.__viewMock.setStatus("error", "storage is full");
+      ok("error state shows the reason",
+         txt(document.getElementById("daya-view-status")) === "List unavailable: storage is full",
+         txt(document.getElementById("daya-view-status")));
+      window.__viewMock.setStatus("error", null);
+      ok("error without a reason still says what happened",
+         txt(document.getElementById("daya-view-status")) === "List unavailable",
+         txt(document.getElementById("daya-view-status")));
+
+      window.__viewMock.setStatus("error", "storage is full");
+      ok("error state clears the list",
+         document.querySelectorAll(".daya-view-item").length === 0,
+         document.querySelectorAll(".daya-view-item").length + " item(s)");
+
+      window.__viewMock.setItems([
+        { id: "item-done", title: "everything else is done", note: null, due: null, done: true }
+      ]);
+      window.__viewMock.setStatus("ready", null);
+      ok("a list with nothing unfinished says so",
+         txt(document.getElementById("daya-view-status")) === "Nothing unfinished. Nice.",
+         txt(document.getElementById("daya-view-status")));
+      ok("nothing unfinished renders no item",
+         document.querySelectorAll(".daya-view-item").length === 0,
+         document.querySelectorAll(".daya-view-item").length + " item(s)");
+
     } catch (e) {
       out.push("FAIL exception " + e.message);
     }

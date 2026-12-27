@@ -8,11 +8,12 @@
     { id: "item-c", title: "sneaky <img src=x onerror=alert(1)>", note: null, due: null, done: false }
   ];
   var status = "loading";
+  var error = null;
   var listeners = [];
   function emit() { listeners.slice().forEach(function (fn) { fn(); }); }
   window.ItdController = {
     snapshot: function () {
-      return { status: status, error: null, items: items.slice() };
+      return { status: status, error: error, items: items.slice() };
     },
     subscribe: function (fn) {
       listeners.push(fn);
@@ -32,4 +33,18 @@
     }
   };
   setTimeout(function () { status = "ready"; emit(); }, 0);
+  // The states the page can be handed besides "ready": the controller failing,
+  // and a list where nothing is unfinished. The driver switches to each one so
+  // the branches that show them are driven rather than counted as dead.
+  window.__viewMock = {
+    setStatus: function (next, reason) {
+      status = next;
+      error = reason || null;
+      emit();
+    },
+    setItems: function (next) {
+      items = next.slice();
+      emit();
+    }
+  };
 })();
