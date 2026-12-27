@@ -360,6 +360,8 @@
         return r.title === "Groceries" && r.sections[0].storage_key === "groceries-todo"; }],
       /* Issue #35: the name may come before the items as well as after them,
          and the result must be the list the description meant. */
+      ['a counter for pages, described as a page counter, indigo', function (r) {
+        return r.description === "a page counter" && r.theme && r.theme.accent === "indigo"; }],
       ['a shopping list called "Groceries" with items: milk, bread', function (r) {
         return r.title === "Groceries" && r.sections[0].type === "todo" &&
           JSON.stringify(r.sections[0].items) === JSON.stringify(["milk", "bread"]); }],
@@ -532,6 +534,24 @@
         noteText.recipe.sections[0].body === "about the meeting",
       "bayes reads a note as a text section with its heading",
       JSON.stringify(noteText.recipe.sections[0])
+    );
+    var bayesPomodoro = window.dayaEngines.run("bayes", "a pomodoro timer");
+    report(
+      bayesPomodoro.recipe.sections[0].label === "Focus" && bayesPomodoro.recipe.sections[0].seconds === 1500,
+      "bayes reads a pomodoro as the 25 minute focus timer",
+      JSON.stringify(bayesPomodoro.recipe.sections[0])
+    );
+    var bayesTimer = window.dayaEngines.run("bayes", "a 5 minute timer");
+    report(
+      bayesTimer.recipe.sections[0].label === "Timer" && bayesTimer.recipe.sections[0].seconds === 300,
+      "a timer with no name of its own is called Timer",
+      JSON.stringify(bayesTimer.recipe.sections[0])
+    );
+    var templatePomodoro = window.dayaEngines.run("template", "a pomodoro");
+    report(
+      templatePomodoro.recipe.sections[0].seconds === 1500,
+      "the template engine reads a bare pomodoro too",
+      JSON.stringify(templatePomodoro.recipe.sections[0])
     );
     var bayesCounter = window.dayaEngines.run("bayes", "a counter");
     report(
@@ -895,6 +915,42 @@
       }
       setTimeout(whenBuilt, 10);
     })();
+  }
+
+  /* extractWithIntent with runners the page would never supply: one engine
+     throwing, one producing the wrong section type, and one matching. The
+     point is the attempt list and the engine it settles on, which is what the
+     page shows when the classifier hears an intent. */
+  try {
+    var heard = window.dayaClassifier.extractWithIntent("timer", "a 25 minute timer", function (engine) {
+      if (engine === "rules") throw new Error("rules: not this one");
+      if (engine === "grammar") return { recipe: { sections: [{ type: "counter" }] }, notes: [] };
+      return { recipe: { sections: [{ type: "timer", label: "x", seconds: 1500 }] }, notes: ["from template"] };
+    });
+    report(heard.engine === "template", "extractWithIntent settles on the engine that matched", heard.engine);
+    report(
+      heard.notes.indexOf("from template") !== -1,
+      "the matching engine's notes are kept",
+      JSON.stringify(heard.notes)
+    );
+    var refused = "";
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "a 25 minute timer", function (engine) {
+        if (engine === "rules") throw new Error("rules: not this one");
+        return { recipe: { sections: [{ type: "counter" }] }, notes: [] };
+      });
+    } catch (err) {
+      refused = err.message;
+    }
+    report(
+      refused.indexOf("rules: not this one") !== -1 &&
+        refused.indexOf("produced counter") !== -1 &&
+        refused.indexOf("no extractor produced it") !== -1,
+      "a refusal names what every engine did",
+      refused.slice(0, 120)
+    );
+  } catch (err) {
+    report(false, "extractWithIntent", "threw: " + err.message);
   }
 
   /* Route 2, browser-provided AI. Chrome on this machine has no LanguageModel,
