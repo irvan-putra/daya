@@ -63,9 +63,13 @@ _TEXT_RE = re.compile(
     r"\s*:?\s*(.+)$",
     re.IGNORECASE,
 )
+# The name may be given before the rest of the description as well as after it:
+# `a shopping list called "Groceries" with items: milk, bread` names the app and
+# still describes the list, so the name also ends at a word that introduces the
+# rest - with, containing, of, for, and - or at a colon.
 _TITLE_RE = re.compile(
     r"(?:called|named|titled)\s+(\"[^\"]+\"|'[^']+'|[^,.]+?)"
-    r"\s*(?=,|\.|$)",
+    r"\s*(?=,|\.|$|:|\s(?:with|containing|of|for|and)\b)",
     re.IGNORECASE,
 )
 _DESCRIPTION_RE = re.compile(

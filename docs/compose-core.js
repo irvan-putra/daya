@@ -304,7 +304,13 @@
   var TIMER_B_RE = /(timer|countdown)(?:\s+(?:of|for))?\s+(\d+)\s*(second|minute|hour)s?(?:\s+(?:for|labeled|called)\s+(.+))?$/i;
   var POMODORO_RE = /(?:a )?(pomodoro|focus timer)\b\.?$/i;
   var TEXT_RE = /(?:a |an )?(text|note|intro|about)(?:\s+(?:that says|saying))?\s*:?\s*(.+)$/i;
-  var TITLE_RE = /(?:called|named|titled)\s+("[^"]+"|'[^']+'|[^,.]+?)\s*(?=,|\.|$)/i;
+  /* The name may be given before the rest of the description as well as after
+     it: `a shopping list called "Groceries" with items: milk, bread` names the
+     app and still describes the list. The lookahead therefore also ends the
+     name at a word that introduces the rest - with, containing, of, for, and -
+     or at a colon, not only at a comma, a full stop or the end. */
+  var TITLE_RE =
+    /(?:called|named|titled)\s+("[^"]+"|'[^']+'|[^,.]+?)\s*(?=,|\.|$|:|\s(?:with|containing|of|for|and)\b)/i;
   var DESCRIPTION_RE = /(?:description|tagline)\s*[:=]\s*(.+)$|described as\s+(.+)$/i;
   var UNITS = { second: 1, minute: 60, hour: 3600 };
   var MAX_ITEM_LEN = 200;

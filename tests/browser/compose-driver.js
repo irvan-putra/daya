@@ -354,14 +354,20 @@
         return r.sections[0].type === "counter"; }],
       ['a todo list with items: milk and bread, called "Groceries"', function (r) {
         return r.title === "Groceries" && r.sections[0].storage_key === "groceries-todo"; }],
+      /* Issue #35: the name may come before the items as well as after them,
+         and the result must be the list the description meant. */
+      ['a shopping list called "Groceries" with items: milk, bread', function (r) {
+        return r.title === "Groceries" && r.sections[0].type === "todo" &&
+          JSON.stringify(r.sections[0].items) === JSON.stringify(["milk", "bread"]); }],
     ];
     descCases.forEach(function (entry) {
-      var out = window.dayaCore.describe(entry[0]);
-      report(
-        entry[1](out.recipe),
-        "describe reads " + JSON.stringify(entry[0]).slice(0, 40),
-        JSON.stringify(out.recipe.sections).slice(0, 140)
-      );
+      var name = "describe reads " + JSON.stringify(entry[0]).slice(0, 40);
+      try {
+        var out = window.dayaCore.describe(entry[0]);
+        report(entry[1](out.recipe), name, JSON.stringify(out.recipe).slice(0, 160));
+      } catch (err) {
+        report(false, name, "threw: " + err.message.slice(0, 80));
+      }
     });
     var unreadable = "";
     try {
