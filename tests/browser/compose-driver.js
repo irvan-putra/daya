@@ -250,7 +250,37 @@
     { engine: "bayes", input: "a todo list with items: milk, bread", check: function (r) {
       return r.sections[0].type === "todo" && r.sections[0].items.length === 2; } },
     { engine: "bayes", input: "text: hello world", check: function (r) {
-      return r.sections[0].type === "text" && r.sections[0].body === "hello world"; } }
+      return r.sections[0].type === "text" && r.sections[0].body === "hello world"; } },
+    /* The duration limits and the quoted name, which are the arms behind the
+       engines' number handling: a timer over the schema's hour cap is capped
+       and says so, a very short one is not, and a quoted name is unwrapped. */
+    { engine: "grammar", input: "a 90 minute timer", check: function (r, out) {
+      return r.sections[0].seconds === 3600 &&
+        out.notes.join(" ").indexOf("over the 3600 second limit") !== -1; } },
+    { engine: "grammar", input: "a 5 second timer", check: function (r) {
+      return r.sections[0].seconds === 5; } },
+    { engine: "template", input: 'a 25 minute timer for focus, called "Focus"', check: function (r) {
+      return r.sections[0].seconds === 1500 && r.sections[0].label === "Focus"; } },
+    { engine: "grammar", input: "twenty-five minute timer for reading", check: function (r) {
+      return r.sections[0].seconds === 1500; } },
+    /* The template engine's own shapes: one per template it carries, so each
+       of those builders is entered rather than the two or three the phrasings
+       above happen to match. */
+    { engine: "template", input: "5 minute countdown", check: function (r) {
+      return r.sections[0].type === "timer" && r.sections[0].label === "Countdown" &&
+        r.sections[0].seconds === 300; } },
+    { engine: "template", input: "timer for focus", check: function (r) {
+      return r.sections[0].type === "timer" && r.sections[0].seconds === 300; } },
+    { engine: "template", input: "counter", check: function (r) {
+      return r.sections[0].type === "counter" && r.sections[0].label === "Count"; } },
+    { engine: "template", input: "shopping list with milk and bread", check: function (r) {
+      return r.sections[0].type === "todo" && r.sections[0].items.length === 2; } },
+    { engine: "template", input: "errands", check: function (r) {
+      return r.sections[0].type === "todo" && r.sections[0].heading === "Errands"; } },
+    { engine: "template", input: "list of milk, bread", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
+    { engine: "template", input: "list milk and bread", check: function (r) {
+      return r.sections[0].type === "list" && r.sections[0].items.length === 2; } }
   ];
 
   engineCases.forEach(function (c, i) {
