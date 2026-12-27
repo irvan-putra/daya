@@ -34,7 +34,7 @@ final class TestServer implements AutoCloseable {
   }
 
   String url(String path) {
-    return "http://127.0.0.1:" + socket.getLocalPort() + path;
+    return "http://127.0.0.1:" + socket.getLocalPort() + "/" + path;
   }
 
   TestServer body(String path, String text) {

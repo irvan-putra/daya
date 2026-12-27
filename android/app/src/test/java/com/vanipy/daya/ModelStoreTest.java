@@ -51,11 +51,11 @@ public class ModelStoreTest {
 
   private String manifest(String... entries) {
     return Fixtures.models(
-        Fixtures.model("m1", "Model one", "p1.html", 3L, server.url("/m1/"), entries));
+        Fixtures.model("m1", "Model one", "p1.html", 3L, server.url("m1/"), entries));
   }
 
   private String oneFile() {
-    return manifest(server.url("/m1/a.bin"));
+    return manifest(server.url("m1/a.bin"));
   }
 
   private ModelStore store(String manifest) {
@@ -171,7 +171,7 @@ public class ModelStoreTest {
 
   @Test
   public void aUrlBecomesAPathInsideTheStore() {
-    assertEquals("127.0.0.1/m1/a.bin", ModelStore.relFor(server.url("/m1/a.bin")));
+    assertEquals("127.0.0.1/m1/a.bin", ModelStore.relFor(server.url("m1/a.bin")));
     assertEquals("unknown", ModelStore.relFor("not a url"));
     assertEquals("unknown/a/b/c", ModelStore.relFor("file:/a/./b/../c"));
     assertEquals("unknown/a_b", ModelStore.relFor("mailto:a@b"));
@@ -200,8 +200,8 @@ public class ModelStoreTest {
   @Test
   public void aFetchOfAStoredFileIsAnsweredFromTheStore() throws Exception {
     ModelStore s = store(oneFile());
-    write(file(s, "m1", server.url("/m1/a.bin")), "abc");
-    String json = s.ensureJson(server.url("/m1/a.bin"));
+    write(file(s, "m1", server.url("m1/a.bin")), "abc");
+    String json = s.ensureJson(server.url("m1/a.bin"));
     assertTrue(json.contains("\"ready\""));
     assertTrue(json.contains("https://daya.local/store/m1/127.0.0.1/m1/a.bin"));
   }
@@ -211,7 +211,7 @@ public class ModelStoreTest {
     server.body("/m1/a.bin", "abc").delay("/m1/a.bin", 2000);
     ModelStore s = store(oneFile());
     s.startDownload("m1");
-    String json = s.ensureJson(server.url("/m1/a.bin"));
+    String json = s.ensureJson(server.url("m1/a.bin"));
     assertEquals("downloading", new JSONObject(json).getString("state"));
   }
 
@@ -219,7 +219,7 @@ public class ModelStoreTest {
   public void aFileTheFirstDownloadDidNotCarryIsAnExtra() throws Exception {
     ModelStore s = store(oneFile());
     write(new File(s.dir("m1"), "something.bin"), "x");
-    String json = s.ensureJson(server.url("/m1/a.bin"));
+    String json = s.ensureJson(server.url("m1/a.bin"));
     assertTrue(json.contains("\"extra\""));
     assertTrue(json.contains("\"name\":\"Model one\""));
   }
@@ -227,7 +227,7 @@ public class ModelStoreTest {
   @Test
   public void aFetchWithNothingStoredIsAQuestion() throws Exception {
     ModelStore s = store(oneFile());
-    JSONObject json = new JSONObject(s.ensureJson(server.url("/m1/a.bin")));
+    JSONObject json = new JSONObject(s.ensureJson(server.url("m1/a.bin")));
     assertEquals("prompt", json.getString("state"));
     assertEquals(3L, json.getLong("bytes"));
     assertEquals("p1.html", json.getString("page"));
@@ -242,7 +242,7 @@ public class ModelStoreTest {
     ModelStore s = store(oneFile());
     s.startDownload("m1");
     assertEquals("ready", awaitDone(s, "m1"));
-    assertTrue(file(s, "m1", server.url("/m1/a.bin")).isFile());
+    assertTrue(file(s, "m1", server.url("m1/a.bin")).isFile());
     JSONObject status = new JSONObject(s.statusJson("m1"));
     assertEquals(3L, status.getLong("loaded"));
     assertEquals(3L, status.getLong("total"));
@@ -296,7 +296,7 @@ public class ModelStoreTest {
   public void aDownloadThatCannotBeKeptFails() throws Exception {
     server.body("/m1/a.bin", "abc");
     ModelStore s = store(oneFile());
-    File out = file(s, "m1", server.url("/m1/a.bin"));
+    File out = file(s, "m1", server.url("m1/a.bin"));
     assertTrue(out.mkdirs());
     write(new File(out, "keep"), "x");
     s.startDownload("m1");
@@ -333,15 +333,15 @@ public class ModelStoreTest {
     server.body("/m1/b.json", "{}");
     ModelStore s = store(oneFile());
     write(new File(s.dir("m1"), "something.bin"), "x");
-    s.startExtra("m1", server.url("/m1/b.json"));
+    s.startExtra("m1", server.url("m1/b.json"));
     assertEquals("ready", awaitDone(s, "m1"));
-    assertTrue(file(s, "m1", server.url("/m1/b.json")).isFile());
+    assertTrue(file(s, "m1", server.url("m1/b.json")).isFile());
   }
 
   @Test
   public void anExtraForAnUnknownModelIsIgnored() throws Exception {
     ModelStore s = store(oneFile());
-    s.startExtra("nope", server.url("/m1/b.json"));
+    s.startExtra("nope", server.url("m1/b.json"));
     assertEquals("idle", state(s, "nope"));
   }
 
@@ -357,7 +357,7 @@ public class ModelStoreTest {
     server.body("/m1/a.bin", "abc").delay("/m1/a.bin", 1500);
     ModelStore s = store(oneFile());
     s.startDownload("m1");
-    s.startExtra("m1", server.url("/m1/b.json"));
+    s.startExtra("m1", server.url("m1/b.json"));
     assertEquals("downloading", state(s, "m1"));
     assertEquals("ready", awaitDone(s, "m1"));
   }
@@ -367,7 +367,7 @@ public class ModelStoreTest {
     server.code("/m1/b.json", 404);
     ModelStore s = store(oneFile());
     write(new File(s.dir("m1"), "something.bin"), "x");
-    s.startExtra("m1", server.url("/m1/b.json"));
+    s.startExtra("m1", server.url("m1/b.json"));
     assertEquals("failed", awaitDone(s, "m1"));
     assertTrue(s.statusJson("m1").contains("HTTP 404"));
   }
@@ -378,7 +378,7 @@ public class ModelStoreTest {
   public void aModelIsIdleUntilItsFilesAreThere() throws Exception {
     ModelStore s = store(oneFile());
     assertTrue(s.statusJson("m1").contains("\"idle\""));
-    write(file(s, "m1", server.url("/m1/a.bin")), "abc");
+    write(file(s, "m1", server.url("m1/a.bin")), "abc");
     assertTrue(s.statusJson("m1").contains("\"ready\""));
   }
 
@@ -397,7 +397,7 @@ public class ModelStoreTest {
     JSONObject empty = new JSONObject(s.listJson()).getJSONArray("models").getJSONObject(0);
     assertEquals(0L, empty.getLong("onDisk"));
     assertFalse(empty.getBoolean("downloaded"));
-    write(file(s, "m1", server.url("/m1/a.bin")), "abc");
+    write(file(s, "m1", server.url("m1/a.bin")), "abc");
     JSONObject full = new JSONObject(s.listJson()).getJSONArray("models").getJSONObject(0);
     assertEquals(3L, full.getLong("onDisk"));
     assertTrue(full.getBoolean("downloaded"));
@@ -409,7 +409,7 @@ public class ModelStoreTest {
     ModelStore s = store(oneFile());
     JSONObject before = new JSONObject(s.pagesJson()).getJSONObject("p1.html");
     assertEquals(0L, before.getLong("stored"));
-    write(file(s, "m1", server.url("/m1/a.bin")), "abc");
+    write(file(s, "m1", server.url("m1/a.bin")), "abc");
     JSONObject after = new JSONObject(s.pagesJson()).getJSONObject("p1.html");
     assertEquals(1L, after.getLong("stored"));
     assertEquals(3L, after.getLong("bytes"));
@@ -423,7 +423,7 @@ public class ModelStoreTest {
     assertTrue(sub.setReadable(false, false));
     assertTrue(s.pagesJson().contains("\"stored\":0"));
     assertTrue(s.listJson().contains("\"onDisk\":0"));
-    assertTrue(s.ensureJson(server.url("/m1/a.bin")).contains("\"prompt\""));
+    assertTrue(s.ensureJson(server.url("m1/a.bin")).contains("\"prompt\""));
   }
 
   // ----------------------------------------------------------------- deleting
@@ -525,8 +525,8 @@ public class ModelStoreTest {
   @Test
   public void anEmptyFileIsNotAStoredFile() throws Exception {
     ModelStore s = store(oneFile());
-    write(file(s, "m1", server.url("/m1/a.bin")), "");
-    assertTrue(s.ensureJson(server.url("/m1/a.bin")).contains("\"prompt\""));
+    write(file(s, "m1", server.url("m1/a.bin")), "");
+    assertTrue(s.ensureJson(server.url("m1/a.bin")).contains("\"prompt\""));
   }
 
   @Test
@@ -536,7 +536,7 @@ public class ModelStoreTest {
     s.startDownload("m1");
     assertEquals("ready", awaitDone(s, "m1"));
     assertTrue(s.delete("m1"));
-    assertTrue(s.ensureJson(server.url("/m1/a.bin")).contains("\"prompt\""));
+    assertTrue(s.ensureJson(server.url("m1/a.bin")).contains("\"prompt\""));
   }
 
   @Test
@@ -546,9 +546,9 @@ public class ModelStoreTest {
     ModelStore s = store(oneFile());
     s.startDownload("m1");
     assertEquals("ready", awaitDone(s, "m1"));
-    s.startExtra("m1", server.url("/m1/sub/c.json"));
+    s.startExtra("m1", server.url("m1/sub/c.json"));
     assertEquals("ready", awaitDone(s, "m1"));
-    assertTrue(file(s, "m1", server.url("/m1/sub/c.json")).isFile());
+    assertTrue(file(s, "m1", server.url("m1/sub/c.json")).isFile());
   }
 
   @Test
@@ -558,7 +558,7 @@ public class ModelStoreTest {
     assertTrue(empty.mkdirs());
     assertTrue(s.statusJson("m1").contains("\"idle\""));
     write(new File(empty, "zero"), "");
-    assertTrue(s.ensureJson(server.url("/m1/a.bin")).contains("\"prompt\""));
+    assertTrue(s.ensureJson(server.url("m1/a.bin")).contains("\"prompt\""));
   }
 
   @Test
@@ -601,7 +601,7 @@ public class ModelStoreTest {
     ModelStore s =
         store(
             Fixtures.models(
-                Fixtures.model("m1", "one", "p1.html", 1L, server.url("/m1/")),
+                Fixtures.model("m1", "one", "p1.html", 1L, server.url("m1/")),
                 Fixtures.model("m2", "two", "p2.html", 1L, null)));
     assertEquals(2, ids(s).size());
   }
@@ -613,9 +613,9 @@ public class ModelStoreTest {
     ModelStore s = store(oneFile());
     s.startDownload("m1");
     assertEquals("ready", awaitDone(s, "m1"));
-    s.startExtra("m1", server.url("/m1/d.json"));
+    s.startExtra("m1", server.url("m1/d.json"));
     assertEquals("ready", awaitDone(s, "m1"));
-    assertTrue(file(s, "m1", server.url("/m1/d.json")).isFile());
+    assertTrue(file(s, "m1", server.url("m1/d.json")).isFile());
   }
 
   @Test
