@@ -477,6 +477,72 @@
     report(false, "engine refusals", "threw: " + err.message);
   }
 
+  /* The grammar and bayes engines' own refusals and defaults: a timer with
+     two durations, a timer with none, a bare counter and a checklist whose
+     "of" is dropped, and the sentences bayes cannot read. Each error is
+     asserted on its text, because these are the sentences the page shows. */
+  try {
+    var refusals = [
+      ["grammar", "a 5 minute 10 second timer", "grammar: two durations in one timer"],
+      ["grammar", "a timer for focus", "grammar: timer without a duration"],
+      ["bayes", "text", null],
+    ];
+    refusals.forEach(function (entry) {
+      var got = "";
+      try {
+        window.dayaEngines.run(entry[0], entry[1]);
+      } catch (err) {
+        got = err.message;
+      }
+      report(
+        entry[2] === null ? got.indexOf("bayes engine could not parse") !== -1 : got === entry[2],
+        entry[0] + " refuses " + JSON.stringify(entry[1]),
+        got.slice(0, 90)
+      );
+    });
+
+    var bareCounter = window.dayaEngines.run("grammar", "a counter");
+    report(
+      bareCounter.recipe.sections[0].label === "Count",
+      "a counter with no label is called Count",
+      JSON.stringify(bareCounter.recipe.sections[0])
+    );
+    var checklist = window.dayaEngines.run("grammar", "a checklist of milk, bread");
+    report(
+      JSON.stringify(checklist.recipe.sections[0].items) === JSON.stringify(["milk", "bread"]),
+      "a checklist drops its of before the items",
+      JSON.stringify(checklist.recipe.sections[0].items)
+    );
+    var filler = window.dayaEngines.run("template", "please a 25 minute timre for focus");
+    report(
+      filler.recipe.sections[0].seconds === 1500 && filler.recipe.sections[0].label === "Focus",
+      "a filler word and a typo still match the template",
+      JSON.stringify(filler.recipe.sections[0])
+    );
+    var typoLit = window.dayaEngines.run("template", "a 25 minute timer fro focus");
+    report(
+      typoLit.recipe.sections[0].seconds === 1500 && typoLit.recipe.sections[0].label === "Focus",
+      "a one-letter typo in a template word still matches",
+      JSON.stringify(typoLit.recipe.sections[0])
+    );
+    var noteText = window.dayaEngines.run("bayes", "a note about the meeting");
+    report(
+      noteText.recipe.sections[0].type === "text" &&
+        noteText.recipe.sections[0].heading === "Note" &&
+        noteText.recipe.sections[0].body === "about the meeting",
+      "bayes reads a note as a text section with its heading",
+      JSON.stringify(noteText.recipe.sections[0])
+    );
+    var bayesCounter = window.dayaEngines.run("bayes", "a counter");
+    report(
+      bayesCounter.recipe.sections[0].label === "Count",
+      "bayes names a bare counter Count too",
+      JSON.stringify(bayesCounter.recipe.sections[0])
+    );
+  } catch (err) {
+    report(false, "engine refusals and defaults", "threw: " + err.message);
+  }
+
   /* Bayes must admit low confidence instead of guessing. */
   try {
     window.dayaEngines.run("bayes", "quantum blockchain synergy");
