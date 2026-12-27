@@ -77,7 +77,83 @@
       { type: "nope" },
       ["sections[0].type: must be one of: text, list, counter, quiz, timer, todo"],
     ],
+    [
+      "a list whose heading is empty",
+      { type: "list", heading: "", items: ["a"] },
+      ["sections[0].heading: must be 1..80 characters, got 0"],
+    ],
+    [
+      "a list whose heading is too long",
+      { type: "list", heading: new Array(82).join("h"), items: ["a"] },
+      ["sections[0].heading: must be 1..80 characters, got 81"],
+    ],
+    [
+      "a list with no items",
+      { type: "list", items: [] },
+      ["sections[0].items: must be a list of 1..50 items"],
+    ],
+    [
+      "a text section with an empty body",
+      { type: "text", heading: "h", body: "" },
+      ["sections[0].body: must be 1..2000 characters, got 0"],
+    ],
+    [
+      "a counter with no label",
+      { type: "counter", label: "" },
+      ["sections[0].label: must be 1..80 characters, got 0"],
+    ],
+    [
+      "a counter whose start is not a number",
+      { type: "counter", label: "x", start: "z" },
+      ["sections[0].start: must be a whole number"],
+    ],
+    [
+      "a todo with an empty heading",
+      { type: "todo", storage_key: "k", heading: "", items: ["a"] },
+      ["sections[0].heading: must be 1..80 characters, got 0"],
+    ],
+    [
+      "a timer of zero seconds",
+      { type: "timer", label: "x", seconds: 0 },
+      ["sections[0].seconds: must be between 5 and 3600, got 0"],
+    ],
   ];
+  /* The same sections, valid: these are what a well-formed paste produces, and
+     they check the model that comes back, not just that no error was raised. */
+  var accepted = [
+    ["a list with no heading", { type: "list", items: ["a", "b"] }, function (section) {
+      return section.heading === null && section.items.length === 2;
+    }],
+    ["a text section", { type: "text", heading: "h", body: "b" }, function (section) {
+      return section.heading === "h" && section.body === "b";
+    }],
+    ["a timer", { type: "timer", label: "x", seconds: 60 }, function (section) {
+      return section.label === "x" && section.seconds === 60;
+    }],
+    ["a list with a heading", { type: "list", heading: "h", items: ["a"] }, function (section) {
+      return section.heading === "h";
+    }],
+    ["a quiz", { type: "quiz", question: "q?", choices: ["a", "b"], answer: 1 }, function (section) {
+      return section.answer === 1 && section.choices.length === 2;
+    }],
+    ["a todo list", { type: "todo", storage_key: "k", items: ["a"] }, function (section) {
+      return section.storage_key === "k" && section.items.length === 1;
+    }],
+  ];
+  accepted.forEach(function (entry) {
+    var got = window.dayaCore.validateRecipe({
+      domain: "web",
+      title: "ok",
+      sections: [entry[1]],
+    });
+    var built = got.errors.length === 0 && got.model && got.model.sections[0];
+    report(
+      built && entry[2](got.model.sections[0]),
+      "validate accepts " + entry[0],
+      JSON.stringify(got.errors) + " model " + JSON.stringify(got.model)
+    );
+  });
+
   malformed.forEach(function (entry) {
     var got = window.dayaCore.validateRecipe({
       domain: "web",
