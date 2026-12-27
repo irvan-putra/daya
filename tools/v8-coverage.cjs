@@ -7,9 +7,16 @@
 //
 // Usage as a library:
 //   const { collect } = require('./v8-coverage.cjs');
-//   const result = await collect({ url, setup, beforeNavigate, workerCoverage });
-// result is the raw Profiler.takePreciseCoverage answer, filtered to scripts
-// served from the page's own origin, plus the page's console errors.
+//   const result = await collect({ url, setup, beforeNavigate, workerCoverage, breakpoints });
+// result is the coverage of every script served from the page's own origin, merged
+// across every snapshot taken during the drive, plus the page's console errors.
+//
+// A navigation throws a compilation away: V8 reports one entry per script and, once
+// the context that ran it is gone, nothing. So a page that reloads itself has to be
+// measured in pieces. The drive gets a snapshot() it can call between phases, and
+// breakpoints ({url, lineNumber}) pause a script at a line: the collector takes the
+// coverage there and resumes, which is how a line that navigates away - a reload
+// handler - is measured while the compilation that ran it still exists.
 //
 // beforeNavigate runs after the page session is set up and before the URL is
 // loaded, which is where a script has to be injected for the page's own scripts
@@ -66,7 +73,14 @@ function connect(wsUrl) {
     if (data.method) {
       events.push(data);
       for (const listener of listeners) {
-        if (listener.method === data.method) listener.handler(data.params);
+        if (listener.method !== data.method) continue;
+        // Target.attachedToTarget already carries the child's own sessionId in its params;
+        // any other event only says which session it came from in the envelope.
+        const params =
+          data.params && data.params.sessionId !== undefined
+            ? data.params
+            : { ...data.params, sessionId: data.sessionId };
+        listener.handler(params);
       }
     }
   });
@@ -102,6 +116,41 @@ function connect(wsUrl) {
   };
 }
 
+// One entry per script URL, its ranges merged by offset with the highest count any
+// compilation recorded: a range is covered if it ever ran, in any load of the page.
+function mergeEntries(entries) {
+  const byUrl = new Map();
+  for (const entry of entries) {
+    if (!entry || !entry.url) continue;
+    let merged = byUrl.get(entry.url);
+    if (!merged) {
+      merged = { url: entry.url, scriptId: entry.scriptId, functions: [] };
+      byUrl.set(entry.url, merged);
+    }
+    for (const fn of entry.functions || []) {
+      const key = (f) => `${f.functionName}@${f.ranges.length ? f.ranges[0].startOffset : -1}`;
+      let target = merged.functions.find((f) => key(f) === key(fn));
+      if (!target) {
+        target = { functionName: fn.functionName, isBlockCoverage: fn.isBlockCoverage, ranges: [] };
+        merged.functions.push(target);
+      }
+      for (const range of fn.ranges) {
+        const seen = target.ranges.find(
+          (r) => r.startOffset === range.startOffset && r.endOffset === range.endOffset
+        );
+        if (seen) seen.count = Math.max(seen.count, range.count);
+        else
+          target.ranges.push({
+            startOffset: range.startOffset,
+            endOffset: range.endOffset,
+            count: range.count,
+          });
+      }
+    }
+  }
+  return [...byUrl.values()];
+}
+
 async function collect({
   url,
   setup,
@@ -110,6 +159,7 @@ async function collect({
   settleMs = 1500,
   origin,
   chromeArgs = [],
+  breakpoints = [],
 }) {
   if (!CHROME) throw new Error('no chrome binary found; set CHROME_PATH');
   const userDataDir = mkdtempSync(join(tmpdir(), 'v8cov-'));
@@ -144,7 +194,7 @@ async function collect({
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
     const consoleErrors = [];
-    const workerSessions = [];
+    const workerSessions = new Set();
     const workerErrors = [];
     cdp.on('Runtime.exceptionThrown', (params) => {
       if (params.sessionId && params.sessionId !== sessionId) return;
@@ -171,7 +221,7 @@ async function collect({
             { callCount: true, detailed: true },
             params.sessionId
           );
-          workerSessions.push(params.sessionId);
+          workerSessions.add(params.sessionId);
         } catch (err) {
           workerErrors.push(`${params.targetInfo.url}: ${err.message}`);
         } finally {
@@ -187,34 +237,65 @@ async function collect({
       });
     }
 
+    // Every coverage entry taken so far. The page's counts are taken between phases
+    // and at the end; a worker's are taken while it is still alive, because a worker
+    // that has been replaced answers nothing.
+    const taken = [];
+    const snapshot = async () => {
+      try {
+        const page = await cdp.send('Profiler.takePreciseCoverage', {}, sessionId);
+        taken.push(...page.result);
+      } catch (err) {
+        consoleErrors.push(`page coverage snapshot failed: ${err.message}`);
+      }
+      for (const workerSession of [...workerSessions]) {
+        try {
+          const worker = await cdp.send('Profiler.takePreciseCoverage', {}, workerSession);
+          taken.push(...worker.result);
+        } catch {
+          // The worker this session belonged to is gone, so its coverage was taken
+          // while it lived; a replaced worker is the normal case, not an error.
+          workerSessions.delete(workerSession);
+        }
+      }
+    };
+
+    if (breakpoints.length) {
+      // A page that reloads itself takes the compilation that ran the reload with it.
+      // A breakpoint on that line pauses the page there instead: coverage is taken
+      // while the compilation is alive, then the page carries on and reloads for real.
+      await cdp.send('Debugger.enable', {}, sessionId);
+      for (const point of breakpoints) {
+        await cdp.send(
+          'Debugger.setBreakpointByUrl',
+          { url: point.url, lineNumber: point.lineNumber, columnNumber: 0 },
+          sessionId
+        );
+      }
+      cdp.on('Debugger.paused', async (params) => {
+        if (params.sessionId && params.sessionId !== sessionId) return;
+        await snapshot();
+        await cdp
+          .send('Debugger.resume', {}, sessionId)
+          .catch((err) => consoleErrors.push(`could not resume after a coverage pause: ${err.message}`));
+      });
+    }
+
     if (beforeNavigate) await beforeNavigate({ cdp, sessionId, sleep });
 
     await cdp.send('Page.navigate', { url }, sessionId);
     await cdp.waitFor('Page.loadEventFired');
     await sleep(settleMs);
-    if (setup) await setup({ cdp, sessionId, sleep });
+    if (setup) await setup({ cdp, sessionId, sleep, snapshot });
 
-    const coverage = await cdp.send('Profiler.takePreciseCoverage', {}, sessionId);
+    await snapshot();
     await cdp.send('Profiler.stopPreciseCoverage', {}, sessionId);
-
-    // Workers attached before they ran, so their coverage is complete: take it
-    // from the sessions started above.
     for (const workerSession of workerSessions) {
-      try {
-        const workerCoverageResult = await cdp.send(
-          'Profiler.takePreciseCoverage',
-          {},
-          workerSession
-        );
-        coverage.result.push(...workerCoverageResult.result);
-        await cdp.send('Profiler.stopPreciseCoverage', {}, workerSession);
-      } catch (err) {
-        workerErrors.push(err.message);
-      }
+      await cdp.send('Profiler.stopPreciseCoverage', {}, workerSession).catch(() => {});
     }
 
     const want = origin ? new URL(origin).origin : new URL(url).origin;
-    const scripts = coverage.result.filter((entry) => {
+    const scripts = mergeEntries(taken).filter((entry) => {
       if (!entry.url) return false;
       try {
         return new URL(entry.url).origin === want;
