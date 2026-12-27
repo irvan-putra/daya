@@ -223,6 +223,10 @@
        assemble/make and each engine's own section builder. */
     { engine: "grammar", input: "a shopping list with items: rice, eggs and coffee, called Groceries", check: function (r) {
       return r.sections[0].type === "todo" && r.sections[0].items.indexOf("eggs") !== -1; } },
+    /* Issue #36: the grammar engine must give the same list the default reader
+       gives, with no introducing phrase left inside the first item. */
+    { engine: "grammar", input: "a shopping list with items: milk, bread and butter", check: function (r) {
+      return JSON.stringify(r.sections[0].items) === JSON.stringify(["milk", "bread", "butter"]); } },
     { engine: "template", input: "a list of: milk, bread", check: function (r) {
       return r.sections[0].type === "list" && r.sections[0].items.length === 2; } },
     { engine: "grammar", input: "a text note called Notes with body: hello there", check: function (r) {

@@ -249,8 +249,15 @@
           heading: (head[0].toUpperCase() + head.slice(1)).slice(0, 80),
           storage_key: slug(meta.title, "todo", takenKeys),
         };
-        var after = sentence.toLowerCase().split(head)[1] || "";
-        if (/\b(with|containing|items?)\b/.test(after)) {
+        var raw = sentence.toLowerCase().split(head)[1] || "";
+        if (/\b(with|containing|items?)\b/.test(raw)) {
+          /* Drop the phrase that introduces the items before splitting them,
+             so the first starter item is "milk" and not "with items: milk" -
+             the same list the default reader gives for the same sentence. */
+          var after = raw
+            .replace(/^\s*(?:with|containing)\b\s*/i, "")
+            .replace(/^\s*items?\b\s*:?\s*/i, "")
+            .replace(/^\s*:\s*/, "");
           var items = splitItems(after, notes);
           if (items.length) section.items = items;
         }
