@@ -596,6 +596,30 @@
       "bayes refuses a timer with no duration, and says which intent it heard",
       noDuration.slice(0, 90)
     );
+    /* Issue #37: the text template could never build a section, because the
+       head slot took two words whenever two were there. */
+    var textSection = window.dayaEngines.run("template", "note the meeting");
+    report(
+      textSection.recipe.sections[0].type === "text" &&
+        textSection.recipe.sections[0].heading === "Note" &&
+        textSection.recipe.sections[0].body === "the meeting",
+      "the template engine builds a text section from a note",
+      JSON.stringify(textSection.recipe.sections[0])
+    );
+    var checklist = window.dayaEngines.run("template", "a checklist with items: x");
+    report(
+      checklist.recipe.sections[0].type === "todo" &&
+        JSON.stringify(checklist.recipe.sections[0].items) === JSON.stringify(["x"]),
+      "a one-word todo head followed by its items still matches",
+      JSON.stringify(checklist.recipe.sections[0])
+    );
+    var twoWordHead = window.dayaEngines.run("template", "a todo list with items: a, b");
+    report(
+      twoWordHead.recipe.sections[0].heading === "Todo list" &&
+        twoWordHead.recipe.sections[0].items.length === 2,
+      "a two-word todo head is still read as one head",
+      JSON.stringify(twoWordHead.recipe.sections[0])
+    );
     var bayesCounter = window.dayaEngines.run("bayes", "a counter");
     report(
       bayesCounter.recipe.sections[0].label === "Count",

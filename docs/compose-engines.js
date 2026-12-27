@@ -374,6 +374,9 @@
     } },
   ];
   var TODO_HEAD_WORDS = { todo: 1, tasks: 1, errands: 1, shopping: 1, grocery: 1, groceries: 1, checklist: 1 };
+  /* The heads that are two words. Only these take two tokens; every other head
+     is the single word the word lists above already hold. */
+  var TWO_WORD_HEADS = { "todo list": 1, "to-do list": 1, "task list": 1, "shopping list": 1, "grocery list": 1 };
   var TEXT_HEAD_WORDS = { text: 1, note: 1, intro: 1, about: 1 };
 
   function cap(s) {
@@ -447,8 +450,13 @@
           var took2 = 0;
           for (var len2 = Math.min(2, spans.length - ii); len2 >= 1; len2--) {
             var phrase = spans.slice(ii, ii + len2).map(function (sp) { return sp.t; }).join(" ");
-            var first = spans[ii].t;
-            if (dict[first]) { took2 = len2; break; }
+            /* One word is the head unless the two words together are a head this
+               engine knows ("todo list", "shopping list"). Taking two whenever
+               two were there made "note the meeting" a head of "note the", which
+               no heading matches, so the text template never built a section
+               (daya #37). */
+            var known = len2 === 1 ? dict[phrase] : TWO_WORD_HEADS[phrase];
+            if (known) { took2 = len2; break; }
           }
           if (!took2) return null;
           slots[name] = slotValue(ii, ii + took2);
