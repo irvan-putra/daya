@@ -307,6 +307,52 @@
     }
   });
 
+  /* The deterministic parser on its own, through window.dayaCore.describe:
+     each shape it recognises, the name it takes from a description, and the
+     two ways it refuses - an empty description and one it cannot read. */
+  try {
+    var descCases = [
+      ["a shopping list with items: rice, eggs and coffee", function (r) {
+        return r.sections[0].type === "todo" && r.sections[0].items.length === 3; }],
+      ["a list: milk, bread", function (r) {
+        return r.sections[0].type === "list" && r.sections[0].items.length === 2; }],
+      ["text: hello world", function (r) {
+        return r.sections[0].type === "text" && r.sections[0].body === "hello world"; }],
+      ["a counter for pages", function (r) {
+        return r.sections[0].type === "counter"; }],
+      ['a todo list with items: milk and bread, called "Groceries"', function (r) {
+        return r.title === "Groceries" && r.sections[0].storage_key === "groceries-todo"; }],
+    ];
+    descCases.forEach(function (entry) {
+      var out = window.dayaCore.describe(entry[0]);
+      report(
+        entry[1](out.recipe),
+        "describe reads " + JSON.stringify(entry[0]).slice(0, 40),
+        JSON.stringify(out.recipe.sections).slice(0, 140)
+      );
+    });
+    var unreadable = "";
+    try {
+      window.dayaCore.describe("a quiz");
+    } catch (err) {
+      unreadable = err.message;
+    }
+    report(
+      unreadable.indexOf("Supported phrasings") !== -1,
+      "describe refuses an unreadable description and lists the phrasings",
+      unreadable.slice(0, 80)
+    );
+    var empty = "";
+    try {
+      window.dayaCore.describe("   ");
+    } catch (err) {
+      empty = err.message;
+    }
+    report(empty.indexOf("empty") !== -1, "describe refuses an empty description", empty);
+  } catch (err) {
+    report(false, "describe", "threw: " + err.message);
+  }
+
   /* The prompt-and-paste path: the messages handed to an in-page model, the
      single-string prompt for an external chatbot, and the reader that pulls a
      recipe out of whatever the chatbot replied. */
