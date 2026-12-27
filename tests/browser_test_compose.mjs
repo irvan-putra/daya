@@ -42,6 +42,25 @@ if (!classifierSource.includes(`var TRANSFORMERS_URL = "${TRANSFORMERS_URL}";`))
 }
 const stubSource = readFileSync(join(HERE, 'transformers-stub.js'), 'utf8');
 
+// The in-page model route imports @wllama/wllama from the CDN and then a
+// ~219 MB model. Neither can run here: this machine has no WebAssembly model
+// to load and CI should not download one, so both module URLs are served from
+// tests/browser/wllama-stub.js. The stub is pinned to the calls the page makes
+// and refuses any other model, chat options or load options. What it cannot
+// catch is a change in wllama's own API or in the browser's WebAssembly
+// behaviour, and on this machine there is no real path to compare with.
+const WLLAMA_PREFIX = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@';
+const wllamaStub = readFileSync(join(HERE, 'wllama-stub.js'), 'utf8');
+const composeSource = readFileSync(join(ROOT, 'docs', 'compose.html'), 'utf8');
+for (const marker of ['LanguageModel.create()', '@wllama/wllama@', 'createChatCompletion(', 'loadModelFromUrl(']) {
+  if (!composeSource.includes(marker)) {
+    console.error(
+      `docs/compose.html no longer contains ${marker}; update this pass and its stubs`
+    );
+    process.exit(2);
+  }
+}
+
 const workdir = mkdtempSync(join(tmpdir(), 'daya-compose-'));
 for (const name of [
   'compose-core.js',
@@ -78,11 +97,21 @@ process.exit(
     intercept: async ({ cdp, sessionId }) => {
       await cdp.send(
         'Fetch.enable',
-        { patterns: [{ urlPattern: TRANSFORMERS_URL, requestStage: 'Request' }] },
+        {
+          patterns: [
+            { urlPattern: TRANSFORMERS_URL, requestStage: 'Request' },
+            { urlPattern: WLLAMA_PREFIX + '*', requestStage: 'Request' },
+          ],
+        },
         sessionId
       );
       cdp.on('Fetch.requestPaused', async (params) => {
-        if (params.request.url !== TRANSFORMERS_URL) {
+        const served = params.request.url === TRANSFORMERS_URL
+          ? stubSource
+          : params.request.url.startsWith(WLLAMA_PREFIX)
+            ? wllamaStub
+            : null;
+        if (served === null) {
           await cdp.send('Fetch.continueRequest', { requestId: params.requestId }, sessionId);
           return;
         }
@@ -97,7 +126,7 @@ process.exit(
               { name: 'content-type', value: 'text/javascript' },
               { name: 'access-control-allow-origin', value: '*' },
             ],
-            body: Buffer.from(stubSource).toString('base64'),
+            body: Buffer.from(served).toString('base64'),
           },
           sessionId
         );

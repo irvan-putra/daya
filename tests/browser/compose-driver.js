@@ -307,6 +307,38 @@
     }
   });
 
+  /* The size limits: a list or todo longer than the cap keeps the first
+     fifty and says so, and a text body longer than the schema allows is cut. */
+  try {
+    var manyItems = [];
+    for (var mi = 0; mi < 60; mi++) manyItems.push("i" + mi);
+    var longList = window.dayaEngines.run("rules", "a list: " + manyItems.join(", "));
+    report(
+      longList.recipe.sections[0].items.length === 50 &&
+        longList.notes.join(" ").indexOf("only the first 50") !== -1,
+      "a list over the cap keeps fifty items and says so",
+      longList.recipe.sections[0].items.length + " / " + longList.notes.join(" ")
+    );
+    var longTodo = window.dayaEngines.run("rules", "a todo list with items: " + manyItems.join(", "));
+    report(
+      longTodo.recipe.sections[0].items.length === 50 &&
+        longTodo.notes.join(" ").indexOf("only the first 50") !== -1,
+      "a todo over the cap keeps fifty items and says so",
+      longTodo.recipe.sections[0].items.length + " / " + longTodo.notes.join(" ")
+    );
+    var longBody = new Array(2101).join("x");
+    var longText = window.dayaEngines.run("grammar", "a text: " + longBody);
+    report(
+      longText.recipe.sections[0].body.length === 2000,
+      "a text body is cut to the schema's length",
+      longText.recipe.sections[0].body.length
+    );
+    var words = window.dayaEngines.run("grammar", "thirty minute timer");
+    report(words.recipe.sections[0].seconds === 1800, "number words are read as numbers", words.recipe.sections[0].seconds);
+  } catch (err) {
+    report(false, "size limits", "threw: " + err.message);
+  }
+
   /* The deterministic parser on its own, through window.dayaCore.describe:
      each shape it recognises, the name it takes from a description, and the
      two ways it refuses - an empty description and one it cannot read. */
@@ -403,6 +435,36 @@
     report(window.dayaCore.extractJson("{bad}") === null, "an unparseable object reads as null", "not null");
   } catch (err) {
     report(false, "paste reader", "threw: " + err.message);
+  }
+
+  /* An engine name nobody carries must be refused by name, and the item
+     splitter must read a quoted list. */
+  try {
+    var unknownEngine = "";
+    try {
+      window.dayaEngines.run("nope", "a 5 minute timer");
+    } catch (err) {
+      unknownEngine = err.message;
+    }
+    report(unknownEngine === "unknown engine 'nope'", "an unknown engine is refused by name", unknownEngine);
+
+    var quoted = window.dayaEngines.run("rules", 'a list: "milk", bread');
+    report(
+      quoted.recipe.sections[0].type === "list" &&
+        quoted.recipe.sections[0].items.length === 2 &&
+        quoted.recipe.sections[0].items[0] === "milk",
+      "a quoted list is split without its quotes",
+      JSON.stringify(quoted.recipe.sections[0].items)
+    );
+
+    var items = window.dayaEngines.run("rules", "a todo list with items: milk, bread and butter");
+    report(
+      items.recipe.sections[0].items.length === 3,
+      "a todo splits three items with commas and an and",
+      JSON.stringify(items.recipe.sections[0].items)
+    );
+  } catch (err) {
+    report(false, "engine refusals", "threw: " + err.message);
   }
 
   /* Bayes must admit low confidence instead of guessing. */
@@ -746,7 +808,7 @@
           readText("recipe-out")
         );
         report(readText("classifier-status") === "", "the classifier status clears after the build", readText("classifier-status"));
-        finish();
+        runBrowserAiPhase();
         return;
       }
       waitedForResult += 10;
@@ -757,6 +819,172 @@
       }
       setTimeout(whenBuilt, 10);
     })();
+  }
+
+  /* Route 2, browser-provided AI. Chrome on this machine has no LanguageModel,
+     so the page can only show its "not available" sentence; the stub below is
+     the API the page asks for, not the model. It is asserted to be used, and
+     it exercises both outcomes: a reply with no JSON, then a valid recipe on
+     the retry, and then a model that never produces one. */
+  function runBrowserAiPhase() {
+    var asked = [];
+    var replies = [
+      "sorry, I cannot help with that",
+      JSON.stringify({
+        domain: "web",
+        title: "From the browser model",
+        sections: [{ type: "counter", label: "pages" }],
+      }),
+    ];
+    window.LanguageModel = {
+      create: function () {
+        return Promise.resolve({
+          prompt: function (text) {
+            asked.push(text);
+            return Promise.resolve(replies.length ? replies.shift() : "still no json");
+          },
+        });
+      },
+    };
+    var radio = document.getElementById("radio-browser-ai");
+    radio.disabled = false;
+    radio.checked = true;
+    document.getElementById("description").value = "a counter for pages";
+    document.getElementById("go").click();
+
+    var waited = 0;
+    (function whenDone() {
+      var heading = readText("result-heading");
+      if (document.getElementById("result-card").hidden === false && heading.indexOf("browser AI") !== -1) {
+        report(heading === "Recipe (browser AI)", "the browser AI route shows its recipe", heading);
+        report(asked.length === 2, "the browser AI route retries a reply with no JSON", asked.length + " call(s)");
+        report(
+          asked.length > 1 && asked[1].indexOf("previous JSON failed validation") !== -1,
+          "the retry carries the failure back to the model",
+          asked.length > 1 ? asked[1].slice(0, 90) : "no retry"
+        );
+        report(
+          readText("notes").indexOf("attempt 2 of 3") !== -1,
+          "the recipe says which attempt produced it",
+          readText("notes").slice(0, 80)
+        );
+        giveUpCase();
+        return;
+      }
+      waited += 10;
+      if (waited > 3000) {
+        report(false, "browser AI route", heading + " / " + readText("notes"));
+        finish();
+        return;
+      }
+      setTimeout(whenDone, 10);
+    })();
+
+    function giveUpCase() {
+      var calls = 0;
+      window.LanguageModel = {
+        create: function () {
+          return Promise.resolve({
+            prompt: function () {
+              calls += 1;
+              return Promise.resolve("never json");
+            },
+          });
+        },
+      };
+      document.getElementById("go").click();
+      var waitedForGiveUp = 0;
+      (function whenGivenUp() {
+        var heading = readText("result-heading");
+        if (document.getElementById("result-card").hidden === false && heading.indexOf("could not produce") !== -1) {
+          report(calls === 3, "a model that never answers is tried three times and then refused", calls + " call(s)");
+          report(
+            readText("notes").indexOf("Tried 3 times") !== -1,
+            "the refusal says how many attempts it made",
+            readText("notes").slice(0, 90)
+          );
+          runWasmPhase();
+          return;
+        }
+        waitedForGiveUp += 10;
+        if (waitedForGiveUp > 3000) {
+          report(false, "browser AI gives up", heading + " / " + readText("notes"));
+          finish();
+          return;
+        }
+        setTimeout(whenGivenUp, 10);
+      })();
+    }
+  }
+
+  /* Route 3, the in-page model. The runtime and the model are served from the
+     wllama stub at the network boundary; the page's own loading, progress,
+     chat call and retry logic is what runs. */
+  function runWasmPhase() {
+    var radio = document.getElementById("radio-wasm");
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change"));
+    report(
+      document.getElementById("load-model").hidden === false,
+      "choosing the in-page model offers the load",
+      document.getElementById("load-model").hidden
+    );
+    document.getElementById("load-model").click();
+    report(
+      readText("wasm-status") === "Loading runtime...",
+      "the load starts by naming the runtime",
+      readText("wasm-status")
+    );
+
+    var waited = 0;
+    (function whenLoaded() {
+      if (readText("wasm-status").indexOf("Model loaded") === 0) {
+        report(true, "the model reports loaded", "loaded");
+        report(
+          document.getElementById("model-progress").value === 1,
+          "the progress bar finishes at one",
+          document.getElementById("model-progress").value
+        );
+        build();
+        return;
+      }
+      waited += 10;
+      if (waited > 3000) {
+        report(false, "the in-page model reports loaded", readText("wasm-status"));
+        finish();
+        return;
+      }
+      setTimeout(whenLoaded, 10);
+    })();
+
+    function build() {
+      var stub = window.__wllamaStub || {};
+      report(stub.loads === 1, "the model was loaded once", JSON.stringify(stub));
+      document.getElementById("description").value = "a counter for pages";
+      document.getElementById("go").click();
+      var waitedForResult = 0;
+      (function whenBuilt() {
+        var heading = readText("result-heading");
+        if (document.getElementById("result-card").hidden === false && heading.indexOf("in-page model") !== -1) {
+          report(heading === "Recipe (in-page model)", "the in-page model route shows its recipe", heading);
+          report(
+            readText("notes").indexOf("attempt 2 of 3") !== -1,
+            "the in-page route retries a reply with no JSON and says which attempt worked",
+            readText("notes").slice(0, 90)
+          );
+          report((window.__wllamaStub || {}).chats === 2, "the chat call was made twice", JSON.stringify(window.__wllamaStub));
+          finish();
+          return;
+        }
+        waitedForResult += 10;
+        if (waitedForResult > 3000) {
+          report(false, "the in-page model route", heading + " / " + readText("notes"));
+          finish();
+          return;
+        }
+        setTimeout(whenBuilt, 10);
+      })();
+    }
   }
 
   function readText(id) {
