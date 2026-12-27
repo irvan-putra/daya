@@ -1,0 +1,50 @@
+name: browser coverage
+
+# The three live-browser drivers, run. Each one builds a fixture page through the CLI, drives it
+# in headless Chrome with virtual time, checks what the page reports, and prints the ranges the
+# run covered - the web page, the compose page and the view page. Nothing ran any of them before
+# this job, so every figure they reported was a number someone read in a terminal.
+#
+# No install: the drivers need Node 22 (the CDP client is Node's own WebSocket) and a Chrome
+# binary, which the runner image provides. The page they drive is built by python3, so Python is
+# set up too.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # always(): one driver failing must not hide what the other two measured.
+      - name: web
+        if: always()
+        run: node tests/browser_test.mjs 2>&1 | tee coverage-browser-web.txt
+      - name: compose
+        if: always()
+        run: node tests/browser_test_compose.mjs 2>&1 | tee coverage-browser-compose.txt
+      - name: view
+        if: always()
+        run: node tests/browser_test_view.mjs 2>&1 | tee coverage-browser-view.txt
+      - name: Keep the figures these runs measured
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daya-browser-coverage
+          path: coverage-browser-*.txt
+          if-no-files-found: warn
+          retention-days: 14
