@@ -490,6 +490,8 @@
       ["grammar", "a 5 minute 10 second timer", "grammar: two durations in one timer"],
       ["grammar", "a timer for focus", "grammar: timer without a duration"],
       ["bayes", "text", null],
+      ["grammar", "", "no recognizable sections"],
+      ["rules", "", "the description is empty"],
     ];
     refusals.forEach(function (entry) {
       var got = "";
