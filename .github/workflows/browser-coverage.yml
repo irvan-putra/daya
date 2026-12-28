@@ -67,6 +67,11 @@ jobs:
         run: |
           set -o pipefail
           node tests/browser_test_preload.mjs 2>&1 | tee coverage-browser-preload.txt
+      - name: Test the gate's own rules
+        # The limits file is the one place a gap can be written down instead of closed, so its rules
+        # are tested like code: an entry without its proof is refused, an entry whose range reports a
+        # count is stale, and a gap with no entry still fails.
+        run: python3 tools/browser-coverage-gate.test.py
       - name: Test the merge itself
         # The merge is code, so it is tested like code: a union of two passes' ranges, a file only one
         # pass loaded, and a counts-only report refused rather than merged as though counts were ranges.
