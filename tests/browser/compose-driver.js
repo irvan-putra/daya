@@ -699,6 +699,33 @@
     }
   })();
 
+  /* The deterministic route when the engine refuses the description: the page
+     has to say it did not understand it, in the engine's own words, rather than
+     leave the card as it was. */
+  (function () {
+    var engine = document.getElementById("engine");
+    var was = engine.value;
+    var radio = document.querySelector('input[name="route"][value="deterministic"]');
+    if (radio) radio.checked = true;
+    try {
+      engine.value = "grammar";
+      document.getElementById("description").value = "banana";
+      document.getElementById("go").click();
+      var heading = document.getElementById("result-heading").textContent;
+      var notes = document.getElementById("notes").textContent;
+      report(
+        heading === "Not understood" && notes.indexOf("could not parse") !== -1,
+        "an engine that refuses the description is reported as not understood",
+        heading + " / " + notes.slice(0, 100)
+      );
+    } catch (e) {
+      report(false, "an engine that refuses the description is reported as not understood", e.message);
+    } finally {
+      engine.value = was;
+      document.getElementById("description").value = "";
+    }
+  })();
+
   /* Classical engine behavior (engines live only in the browser port, so
      expectations are written out here (AI-written) rather than fixture-generated). */
   function canon(value) {
@@ -2035,7 +2062,7 @@
           "the recipe says which attempt produced it",
           readText("notes").slice(0, 80)
         );
-        giveUpCase();
+        schemaRetryCase();
         return;
       }
       waited += 10;
@@ -2046,6 +2073,58 @@
       }
       setTimeout(whenDone, 10);
     })();
+
+    /* A reply that is JSON but not a recipe: the page keeps the validator's
+       errors and sends them back on the retry, which is a different path from a
+       reply with no JSON at all. */
+    function schemaRetryCase() {
+      var askedAgain = [];
+      var repliesAgain = [
+        JSON.stringify({ domain: "web", title: "" }),
+        JSON.stringify({
+          domain: "web",
+          title: "Second time lucky",
+          sections: [{ type: "counter", label: "pages" }],
+        }),
+      ];
+      window.LanguageModel = {
+        create: function () {
+          return Promise.resolve({
+            prompt: function (text) {
+              askedAgain.push(text);
+              return Promise.resolve(repliesAgain.length ? repliesAgain.shift() : "still no json");
+            },
+          });
+        },
+      };
+      document.getElementById("description").value = "a counter for pages";
+      document.getElementById("go").click();
+      var waitedForSchema = 0;
+      (function whenAnswered() {
+        if (askedAgain.length === 2 && document.getElementById("result-card").hidden === false) {
+          report(
+            readText("result-heading") === "Recipe (browser AI)" &&
+              readText("notes").indexOf("attempt 2 of 3") !== -1,
+            "a reply that is JSON the schema refuses is retried and can still succeed",
+            readText("result-heading") + " / " + readText("notes").slice(0, 90)
+          );
+          report(
+            askedAgain[1].indexOf("title:") !== -1,
+            "the retry carries the validator's own error back to the model",
+            askedAgain[1].slice(0, 140)
+          );
+          giveUpCase();
+          return;
+        }
+        waitedForSchema += 10;
+        if (waitedForSchema > 3000) {
+          report(false, "a reply that is JSON the schema refuses is retried", readText("result-heading") + " / " + readText("notes"));
+          finish();
+          return;
+        }
+        setTimeout(whenAnswered, 10);
+      })();
+    }
 
     function giveUpCase() {
       var calls = 0;
