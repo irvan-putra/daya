@@ -19,6 +19,7 @@ drive Chrome over CDP write the path.
 """
 import json
 import pathlib
+import re
 import sys
 
 
@@ -60,12 +61,88 @@ def read_limits(path=LIMITS):
     return entries, problems
 
 
+INLINE_SCRIPT = re.compile(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>")
+
+
+def page_script(text):
+    """The page's own inline script: the last block that names no src.
+
+    A built page carries the page's script and the driver's, and coverage offsets are relative to
+    the script they came from, so an entry that credits a range in a built page has to say which
+    file to read and this reads the same block the browser compiled.
+    """
+    blocks = [
+        match.group(1)
+        for match in INLINE_SCRIPT.finditer(text)
+        if "src=" not in match.group(0).split(">", 1)[0]
+    ]
+    return blocks[-1] if blocks else None
+
+
+def check_shapes(entries, root=pathlib.Path(".")):
+    """Re-check every credited range against the code it was proven on.
+
+    A limit is a claim about code that cannot report its own count, and the claim has a lifetime:
+    when the code moves, splits, or loses the callback the proof names, the entry goes on crediting
+    a range that is no longer there. A credited range nothing re-checks becomes an exception, so an
+    entry that credits a range in a built page has to name where the code lives and what the proof
+    needs to still find - the text at the credited offsets, and the callback body with the text only
+    that callback sets.
+    """
+    problems = []
+    for index, entry in enumerate(entries):
+        shape = entry.get("shape")
+        if shape is None:
+            if name_of(entry).endswith("/harness.html"):
+                problems.append(
+                    f"{LIMITS}: entry {index + 1} credits a range in a built page and carries no shape, "
+                    f"so nothing re-checks it against the page's own script"
+                )
+            continue
+        if not isinstance(shape, dict):
+            problems.append(f"{LIMITS}: entry {index + 1} has a shape that is not an object")
+            continue
+        missing = [key for key in ("source", "sourceText", "callbackRange", "callbackText") if key not in shape]
+        if missing:
+            problems.append(f"{LIMITS}: entry {index + 1} shape does not carry {', '.join(missing)}")
+            continue
+        source = root / str(shape["source"])
+        if not source.exists():
+            problems.append(f"{LIMITS}: entry {index + 1} names {shape['source']}, which is not there")
+            continue
+        script = page_script(source.read_text())
+        if script is None:
+            problems.append(f"{LIMITS}: entry {index + 1} names {shape['source']}, which has no inline script")
+            continue
+        credited = script[entry["startOffset"]:entry["endOffset"]]
+        if credited != shape["sourceText"]:
+            problems.append(
+                f"{LIMITS}: entry {index + 1} credits {entry['startOffset']}-{entry['endOffset']} for "
+                f"{shape['sourceText']!r}, and that range now holds {credited!r}; the code moved, so the "
+                f"range it credited is gone"
+            )
+            continue
+        span = shape["callbackRange"]
+        if not (isinstance(span, list) and len(span) == 2 and all(isinstance(n, int) for n in span)):
+            problems.append(f"{LIMITS}: entry {index + 1} shape has a callbackRange that is not two offsets")
+            continue
+        callback = script[span[0]:span[1]]
+        if shape["callbackText"] not in callback:
+            problems.append(
+                f"{LIMITS}: entry {index + 1} credits a range whose proof needs {shape['callbackText']!r} "
+                f"inside the callback at {span[0]}-{span[1]}, and it is not there; the callback the proof "
+                f"named changed or went"
+            )
+    return problems
+
+
 def main(paths):
     if not paths:
         print("browser coverage gate: no report named, so nothing was measured")
         return 1
 
     limits, limit_problems = read_limits()
+    limit_problems = limit_problems + check_shapes(limits)
     for problem in limit_problems:
         print(f"browser coverage gate: {problem}")
     failures = len(limit_problems)

@@ -44,6 +44,66 @@
       "enclosing": "the accents forEach in extractMeta, 2353-2593",
       "assertion": "a description naming two accents takes the first the loop reaches and ignores the one after it",
       "proof": "the assertion requires the theme to come out amber from a description that names green first and amber second; the loop reaches green before amber, so amber can only win if the iteration that saw green returned, which is this statement. The enclosing forEach counted 894 and this statement read zero in the same pass."
+    },
+    {
+      "file": "compose:/harness.html",
+      "startOffset": 3836,
+      "endOffset": 3875,
+      "text": "LanguageModel.availability().then(",
+      "pass": "compose-fail-available",
+      "enclosingCount": 1,
+      "enclosing": "the availability call in detectBrowserAi, 3486-4686",
+      "assertion": "the browser-AI route says what this browser's state is (available)",
+      "proof": "the available pass requires the status text 'Available on this device.', which only this call's then-callback sets, and that callback's own body read 1 in the same pass while the wrapper around it reads zero. The reject pass enters only the catch and the missing state returns before the call, so no page load can make the wrapper itself report a count. Breaks if the chain stops being one expression - a promise held in a variable, an await, or a second call - because the wrapper's offsets and the callback's move with it.",
+      "shape": {
+        "source": "docs/compose.html",
+        "sourceText": "\n    LanguageModel.availability().then(",
+        "callbackRange": [
+          3875,
+          4567
+        ],
+        "callbackText": "Available on this device."
+      }
+    },
+    {
+      "file": "compose:/harness.html",
+      "startOffset": 4567,
+      "endOffset": 4575,
+      "text": ").catch(",
+      "pass": "compose-fail-reject",
+      "enclosingCount": 1,
+      "enclosing": "the availability call in detectBrowserAi, 3486-4686",
+      "assertion": "the browser-AI route says what this browser's state is (reject)",
+      "proof": "the reject pass requires the status text 'Availability check failed; route disabled.', which only the catch callback sets, and that callback's body read 1 in that pass while this wrapper reads zero; the available pass never enters it. Breaks if the chain becomes two statements or the catch moves to another call, because the wrapper and the callback body move with it.",
+      "shape": {
+        "source": "docs/compose.html",
+        "sourceText": ").catch(",
+        "callbackRange": [
+          4575,
+          4680
+        ],
+        "callbackText": "Availability check failed; route disabled."
+      }
+    },
+    {
+      "file": "compose:/harness.html",
+      "startOffset": 4680,
+      "endOffset": 4685,
+      "text": ");",
+      "pass": "compose-fail-available",
+      "enclosingCount": 1,
+      "enclosing": "the availability call in detectBrowserAi, 3486-4686",
+      "assertion": "the browser-AI route says what this browser's state is (available)",
+      "proof": "the range that closes the same expression: the available pass requires 'Available on this device.' from the callback it closes, and the enclosing statement read 1 in that pass while this range reads zero. Breaks if the statement is split or the call is retimed, since the offsets that end it move with the split.",
+      "shape": {
+        "source": "docs/compose.html",
+        "sourceText": ");\n  ",
+        "callbackRange": [
+          3875,
+          4567
+        ],
+        "callbackText": "Available on this device."
+      }
     }
   ]
 }
