@@ -14,12 +14,12 @@
     },
     {
       "file": "/compose-engines.js",
-      "startOffset": 27060,
-      "endOffset": 27069,
+      "startOffset": 27393,
+      "endOffset": 27402,
       "text": "head = h;",
       "pass": "compose",
-      "enclosingCount": 20,
-      "enclosing": "the GRAMMAR_TODO_HEADS forEach, 26981-27077",
+      "enclosingCount": 30,
+      "enclosing": "the GRAMMAR_TODO_HEADS forEach, 27314-27410",
       "assertion": "a todo head longer than 'todo list' names the section",
       "proof": "the assertion requires the heading to come out \"Shopping list\", which only this assignment can produce from the joined tokens, so it ran while its range reads zero. It is already a plain statement inside an if; there is no other shape to write it in."
     },
