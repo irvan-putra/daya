@@ -7,6 +7,10 @@ if the page enters a function and leaves one of its ranges at zero, that is a ga
 refuses it. No exclusions, no threshold below the whole report, and a missing report is a failure
 rather than "not measured yet".
 
+The count is of ranges, not of files: a file short by nine ranges is nine gaps. Counting files says a
+file is short without saying by how much, and it makes this number mean something different here
+from the same number in the repositories that count ranges.
+
     python3 tools/browser-coverage-gate.py coverage-browser.json [more reports...]
 
 A report names its files as `file` (the page's own paths) or `url` (what the browser asked for);
@@ -48,13 +52,19 @@ def main(paths):
             # The reason a range was refused, printed with the range: a figure without it says a
             # branch is missing and not whether a pass never reached the code or reached it and
             # left the branch untaken, and those two want different work.
-            for gap in entry.get("gaps") or []:
+            gaps = entry.get("gaps") or []
+            for gap in gaps:
                 print(
                     f"    GAP at {gap['startOffset']}-{gap['endOffset']}: "
                     f"{gap.get('why') or 'the merge recorded no reason'}"
                 )
-            if entry["covered"] != entry["total"]:
-                failures += 1
+            # Counted per range, not per file. The number then means the same thing here as in the
+            # repositories whose gate already counts this way: how many ranges are uncovered. A
+            # per-file count says a file is short and not by how much, which is the coarser question.
+            if gaps:
+                failures += len(gaps)
+            elif entry["covered"] != entry["total"]:
+                failures += entry["total"] - entry["covered"]
 
     if failures:
         print(f"browser coverage gate: {failures} gap(s); every range has to be covered")
