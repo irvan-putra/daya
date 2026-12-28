@@ -39,6 +39,7 @@ export function mergeFile(entries) {
     }
   }
   const points = [...bounds].sort((a, b) => a - b);
+  const rootEnd = all.reduce((max, range) => Math.max(max, range.endOffset), 0);
   const merged = [];
   for (let i = 0; i < points.length - 1; i += 1) {
     const startOffset = points[i];
@@ -48,6 +49,12 @@ export function mergeFile(entries) {
     for (const range of all) {
       if (range.startOffset <= startOffset && range.endOffset >= endOffset) {
         named = true;
+        // The file's root range is entered by any load and spans every byte, so
+        // it is never evidence that the code inside a piece ran: taken as
+        // evidence it marks every gap in the file covered, which is the one
+        // direction that turns a real gap green.
+        const isRoot = range.startOffset === 0 && range.endOffset === rootEnd;
+        if (isRoot && !(startOffset === 0 && endOffset === rootEnd)) continue;
         count = Math.max(count, range.count);
       }
     }

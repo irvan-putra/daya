@@ -55,6 +55,20 @@ check('a file only one pass loaded is kept whole', () => {
   assert.equal(merged.files[0].total, 3);
 });
 
+check('the file root range is not evidence that a gap inside it ran', () => {
+  // The root range is entered by any load and spans every byte. Read as
+  // evidence it marks every piece covered, which turns every real gap green -
+  // the one direction a merge must never err in.
+  const a = report([{ file: '/compose-core.js', covered: 1, total: 2, ranges: ranges([[0, 100, 1], [40, 60, 0]]) }]);
+  const merged = mergeReports([a]);
+  assert.equal(merged.files[0].total, 3, 'the file splits at 40 and 60 as well');
+  assert.equal(merged.files[0].covered, 2, 'only the root and its flanks are covered');
+  const gap = merged.files[0].ranges.filter((r) => r.count === 0);
+  assert.equal(gap.length, 1);
+  assert.equal(gap[0].startOffset, 40);
+  assert.equal(gap[0].endOffset, 60);
+});
+
 check('a report with counts only is refused, not merged', () => {
   const countsOnly = report([{ file: '/harness.html', covered: 1, total: 1 }]);
   assert.throws(() => mergeReports([countsOnly]), /keeps counts only/);
