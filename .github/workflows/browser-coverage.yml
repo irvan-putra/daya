@@ -60,7 +60,13 @@ jobs:
       # entered, and it is a public API - a caller reaching it is a real use.
       - name: classifier preload
         if: always()
-        run: node tests/browser_test_preload.mjs
+        # The one driver step whose output was not kept: when it fails, its reason lives only in
+        # the run log, and the artifact this job uploads carries nothing for it. Keep the output
+        # beside the reports. pipefail so the step still fails on the driver's exit code rather
+        # than on tee's.
+        run: |
+          set -o pipefail
+          node tests/browser_test_preload.mjs 2>&1 | tee coverage-browser-preload.txt
       - name: Test the merge itself
         # The merge is code, so it is tested like code: a union of two passes' ranges, a file only one
         # pass loaded, and a counts-only report refused rather than merged as though counts were ranges.
