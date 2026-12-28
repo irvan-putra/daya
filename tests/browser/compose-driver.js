@@ -968,6 +968,22 @@
       "an extractor that returns no recipe at all is refused the same way",
       String(noRecipe)
     );
+    // A runner whose recipe matches but carries no notes: the match is taken and
+    // the notes come back as an empty list rather than undefined.
+    var matchedNoNotes = null;
+    try {
+      matchedNoNotes = window.dayaClassifier.extractWithIntent("timer", "x", function () {
+        return { recipe: { sections: [{ type: "timer" }] } };
+      });
+    } catch (err) {
+      matchedNoNotes = err.message;
+    }
+    report(
+      matchedNoNotes && matchedNoNotes.engine === "rules" &&
+        Array.isArray(matchedNoNotes.notes) && matchedNoNotes.notes.length === 0,
+      "a matching recipe with no notes comes back with an empty list",
+      JSON.stringify(matchedNoNotes)
+    );
     var noMessage = null;
     try {
       window.dayaClassifier.extractWithIntent("timer", "x", function () {
