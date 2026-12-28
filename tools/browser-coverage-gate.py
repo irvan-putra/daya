@@ -26,13 +26,54 @@ def name_of(entry):
     return entry.get("file") or entry.get("url") or "(unnamed)"
 
 
+LIMITS = pathlib.Path("coverage-limits.json")
+REQUIRED = ("file", "startOffset", "endOffset", "text", "pass", "enclosingCount", "enclosing", "assertion", "proof")
+
+
+def read_limits(path=LIMITS):
+    """The ranges V8 cannot credit, each with the proof it carries.
+
+    A limits file is only worth having if it cannot become a place to put whatever is inconvenient:
+    every entry has to carry the same shape, including the assertion that proves the code ran, and
+    the gate refuses a file that does not say that for itself.
+    """
+    if not path.exists():
+        return [], []
+    data = json.loads(path.read_text())
+    entries = data.get("ranges")
+    if not isinstance(entries, list):
+        return [], [f"{path}: 'ranges' is not a list"]
+    problems = []
+    for index, entry in enumerate(entries):
+        missing = [key for key in REQUIRED if key not in entry]
+        if missing:
+            problems.append(
+                f"{path}: entry {index + 1} does not carry {', '.join(missing)}; a limit without its "
+                f"proof is a place to hide a gap, so it is refused"
+            )
+            continue
+        for key in ("file", "text", "pass", "enclosing", "assertion", "proof"):
+            if not isinstance(entry[key], str) or not entry[key].strip():
+                problems.append(f"{path}: entry {index + 1} has an empty {key}")
+        if not isinstance(entry["enclosingCount"], int):
+            problems.append(f"{path}: entry {index + 1} has a non-integer enclosingCount")
+    return entries, problems
+
+
 def main(paths):
     if not paths:
         print("browser coverage gate: no report named, so nothing was measured")
         return 1
 
-    failures = 0
+    limits, limit_problems = read_limits()
+    for problem in limit_problems:
+        print(f"browser coverage gate: {problem}")
+    failures = len(limit_problems)
     total_files = 0
+    used = set()
+    # Keyed by file and offsets: an entry matches a gap exactly or it does not match at all, so a
+    # shifted file makes the entry stale rather than silently crediting a range it no longer names.
+    by_range = {(e["file"], e["startOffset"], e["endOffset"]): e for e in limits}
     for raw in paths:
         path = pathlib.Path(raw)
         if not path.exists():
@@ -61,11 +102,36 @@ def main(paths):
             # Counted per range, not per file. The number then means the same thing here as in the
             # repositories whose gate already counts this way: how many ranges are uncovered. A
             # per-file count says a file is short and not by how much, which is the coarser question.
-            if gaps:
-                failures += len(gaps)
-            elif entry["covered"] != entry["total"]:
+            counted = 0
+            for gap in gaps:
+                key = (name_of(entry), gap["startOffset"], gap["endOffset"])
+                limit = by_range.get(key)
+                if limit is not None:
+                    used.add(key)
+                    print(
+                        f"    LIMIT {gap['startOffset']}-{gap['endOffset']} {limit['text']}: V8 reports this "
+                        f"range at zero although it runs. {limit['pass']} measured it; {limit['enclosing']} "
+                        f"read {limit['enclosingCount']}; the assertion that proves it ran is \"{limit['assertion']}\""
+                    )
+                    continue
+                counted += 1
+            if counted:
+                failures += counted
+            elif not gaps and entry["covered"] != entry["total"]:
                 failures += entry["total"] - entry["covered"]
 
+    # An entry whose range reports a count now is stale: the list shrinks on its own, and the run
+    # that made it shrink says so instead of carrying a limit that no longer limits anything.
+    for entry in limits:
+        key = (entry["file"], entry["startOffset"], entry["endOffset"])
+        if key not in used:
+            print(
+                f"browser coverage gate: the limit at {entry['file']} {entry['startOffset']}-{entry['endOffset']} "
+                f"no longer names a gap; the range reports a count now, so remove the entry"
+            )
+            failures += 1
+    if limits:
+        print(f"browser coverage gate: {len(limits)} range(s) V8 cannot credit, each with its proof above")
     if failures:
         print(f"browser coverage gate: {failures} gap(s); every range has to be covered")
         return 1

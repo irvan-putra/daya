@@ -1,0 +1,38 @@
+{
+  "note": "Ranges V8 reports at zero although the code inside them runs. One entry per range, each carrying its own proof: the pass that measured it, the count on the range that encloses it, and the assertion in that pass that can only pass if the code ran. The gate prints these every run and fails on a malformed entry, on a fourth entry that does not carry the same shape, and on an entry whose range starts reporting a count - the list may shrink, never grow quietly.",
+  "ranges": [
+    {
+      "file": "/compose-engines.js",
+      "startOffset": 3453,
+      "endOffset": 3461,
+      "text": "|| \"app\"",
+      "pass": "compose",
+      "enclosingCount": 24,
+      "enclosing": "slug, 3328-3767",
+      "assertion": "a todo whose name has nothing slug-shaped in it falls back to a storage key rather than an empty one",
+      "proof": "the assertion requires the storage key to come out \"app-todo\"; \"app\" can only come from this operand, so the operand ran while its range reads zero. Rewritten once as a statement (if (base === \"\") base = \"app\";) and measured again: the new statement also read zero, so the shape is not the cause."
+    },
+    {
+      "file": "/compose-engines.js",
+      "startOffset": 27060,
+      "endOffset": 27069,
+      "text": "head = h;",
+      "pass": "compose",
+      "enclosingCount": 20,
+      "enclosing": "the GRAMMAR_TODO_HEADS forEach, 26981-27077",
+      "assertion": "a todo head longer than 'todo list' names the section",
+      "proof": "the assertion requires the heading to come out \"Shopping list\", which only this assignment can produce from the joined tokens, so it ran while its range reads zero. It is already a plain statement inside an if; there is no other shape to write it in."
+    },
+    {
+      "file": "/compose-engines.js",
+      "startOffset": 2290,
+      "endOffset": 2297,
+      "text": "return;",
+      "pass": "compose",
+      "enclosingCount": 4,
+      "enclosing": "the title branch in extractMeta, 2076-2305",
+      "assertion": "a description that is only a name is refused rather than becoming an empty recipe",
+      "proof": "the enclosing block ran four times and the statement reads zero. Unlike the other two this one is unobservable from outside - a name-only sentence and a name followed by nothing produce the same recipe - and node's own V8 does not emit the range at all, so the range is the browser V8's alone."
+    }
+  ]
+}
