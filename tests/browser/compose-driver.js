@@ -167,6 +167,60 @@
     );
   });
 
+  /* The shapes a paste can produce that the table above does not cover: a
+     choices list of the wrong size, too many starter items, a recipe that is
+     not an object at all, a back that is not an object, and a section type the
+     core does not know - which throws rather than failing a check, because an
+     unknown type is a code defect rather than a person's mistake. */
+  (function () {
+    var tooFewChoices = window.dayaCore.validateRecipe({
+      domain: "web", title: "ok",
+      sections: [{ type: "quiz", question: "q?", choices: ["a"], answer: 0 }],
+    });
+    report(
+      JSON.stringify(tooFewChoices.errors) === JSON.stringify(["sections[0].choices: must be a list of 2..6 choices"]),
+      "validate rejects a quiz with one choice",
+      JSON.stringify(tooFewChoices.errors)
+    );
+    var many = [];
+    for (var i = 0; i < 51; i += 1) many.push("item " + i);
+    var tooManyItems = window.dayaCore.validateRecipe({
+      domain: "web", title: "ok",
+      sections: [{ type: "todo", storage_key: "k", items: many }],
+    });
+    report(
+      JSON.stringify(tooManyItems.errors) === JSON.stringify(["sections[0].items: must be a list of 0..50 starter items"]),
+      "validate rejects a todo with more starter items than the limit",
+      JSON.stringify(tooManyItems.errors)
+    );
+    var notARecipe = window.dayaCore.validateRecipe(null);
+    report(
+      JSON.stringify(notARecipe.errors) === JSON.stringify(["recipe: must be an object"]),
+      "validate rejects a recipe that is not an object",
+      JSON.stringify(notARecipe.errors)
+    );
+    var badBack = window.dayaCore.validateRecipe({ domain: "web", title: "ok", back: 7, sections: [] });
+    report(
+      badBack.errors.indexOf("back: must be an object") !== -1,
+      "validate rejects a back that is not an object",
+      JSON.stringify(badBack.errors)
+    );
+    var unknownType = null;
+    try {
+      window.dayaCore.validateRecipe({
+        domain: "web", title: "ok",
+        sections: [{ type: "sundial", heading: "x" }],
+      });
+    } catch (err) {
+      unknownType = err.message;
+    }
+    report(
+      unknownType === "unhandled section type",
+      "a section type the core does not know throws rather than passing validation",
+      String(unknownType)
+    );
+  })();
+
   /* Deterministic route through the real compose page DOM. */
   try {
     document.getElementById("description").value =
