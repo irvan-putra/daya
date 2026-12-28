@@ -734,7 +734,24 @@
         out.notes.join(" ").indexOf("timer of 2 hours is over the 3600 second limit; capped") !== -1; } },
     { engine: "grammar", input: "a 1 second timer", check: function (r, out) {
       return r.sections[0].seconds === 5 &&
-        out.notes.join(" ").indexOf("timer of 1 second is under the 5 second minimum; raised to 5") !== -1; } }
+        out.notes.join(" ").indexOf("timer of 1 second is under the 5 second minimum; raised to 5") !== -1; } },
+
+    /* Typo tolerance in a literal word, and a duration phrase with nothing
+       after it: the template engine reads "timr" as "timer" by one skipped
+       character, and the grammar engine is handed an empty word list to read a
+       number from and falls back to the default label. */
+    { engine: "template", input: "5 minute timr for tea", check: function (r) {
+      return r.sections[0].type === "timer" && r.sections[0].label === "Tea" &&
+        r.sections[0].seconds === 300; } },
+    { engine: "grammar", input: "5 minute timer for", check: function (r) {
+      return r.sections[0].type === "timer" && r.sections[0].label === "Timer" &&
+        r.sections[0].seconds === 300; } },
+    /* The label goes through cap() alone: the template used to carry its own
+       "|| Timer" operand, which could never run because cap() already defaults
+       and the slot it read is never empty. The heading below is the assertion
+       that the deletion is silent. */
+    { engine: "template", input: "5 minute timer for tea", check: function (r) {
+      return r.sections[0].label === "Tea"; } }
   ];
 
   engineCases.forEach(function (c, i) {
@@ -750,6 +767,60 @@
     } catch (err) {
       report(false, name, "threw: " + err.message);
     }
+  });
+
+  /* Sentences that must end in a refusal rather than a section. Each one is a
+     phrase a person can type, so the engine has to say why it refused instead
+     of building something the validator then rejects as an internal error. */
+  function refusal(engine, text) {
+    try {
+      window.dayaEngines.run(engine, text);
+      return null;
+    } catch (err) {
+      return err.message;
+    }
+  }
+
+  var descOnly = refusal("template", "description: a page about tea");
+  report(
+    descOnly !== null && descOnly.indexOf("no recognizable sections") !== -1,
+    "a description that is the whole sentence leaves no section to build",
+    String(descOnly)
+  );
+
+  ["note", "a note"].forEach(function (text) {
+    var noBody = refusal("bayes", text);
+    report(
+      noBody !== null && noBody.indexOf("bayes: text intent but no body found") !== -1,
+      "a text intent with no body is refused by name: " + JSON.stringify(text),
+      String(noBody)
+    );
+  });
+
+  /* A todo head is not a text head. The text template reads its heading from a
+     fixed map, so taking "shopping list" there built a section with no heading
+     and failed validation as an internal error; the template now refuses the
+     sentence and the cascade still answers it with a list. */
+  ["shopping list of", "grocery list of"].forEach(function (text) {
+    var refused = refusal("template", text);
+    report(
+      refused !== null &&
+        refused.indexOf("internal error") === -1 &&
+        refused.indexOf("template engine could not match") !== -1,
+      "a todo head is not taken by the text template: " + JSON.stringify(text),
+      String(refused)
+    );
+    var autoOut = null;
+    try {
+      autoOut = window.dayaEngines.run("auto", text);
+    } catch (err) {
+      autoOut = err.message;
+    }
+    report(
+      autoOut && autoOut.recipe && autoOut.recipe.sections[0].type === "list",
+      "the same sentence still comes back as a list through the cascade: " + JSON.stringify(text),
+      autoOut && autoOut.recipe ? canon(autoOut.recipe).slice(0, 160) : String(autoOut)
+    );
   });
 
   /* A list longer than the cap keeps the first fifty and says so, through

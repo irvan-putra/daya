@@ -334,7 +334,7 @@
   /* Template tokens: literal words, {slot} placeholders, [literal] optional. */
   var TEMPLATES = [
     { t: "{num} {unit} timer for {label}", make: function (s, notes) {
-      return { type: "timer", label: cap(s.label || "Timer"), seconds: clampSeconds(num(s.num), s.unit, notes) };
+      return { type: "timer", label: cap(s.label), seconds: clampSeconds(num(s.num), s.unit, notes) };
     } },
     { t: "{num} {unit} timer", make: function (s, notes) {
       return { type: "timer", label: cap(s.unit) + " timer", seconds: clampSeconds(num(s.num), s.unit, notes) };
@@ -451,7 +451,11 @@
                two were there made "note the meeting" a head of "note the", which
                no heading matches, so the text template never built a section
                (daya #37). */
-            var known = len2 === 1 ? dict[phrase] : TWO_WORD_HEADS[phrase];
+            /* Two words are only a head for the todo template: the two-word
+               heads are todo heads, and the text template's heading comes from
+               a fixed map, so taking "shopping list" there built a section with
+               no heading at all and failed validation as an internal error. */
+            var known = len2 === 1 ? dict[phrase] : name === "todohead" ? TWO_WORD_HEADS[phrase] : 0;
             if (known) { took2 = len2; break; }
           }
           if (!took2) return null;
