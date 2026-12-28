@@ -317,6 +317,116 @@
     );
   })();
 
+  /* The engines' own edges: a name sentence that is only the name, a
+     description sentence that is only the description, a title with nothing
+     slug-shaped in it, a list asked for with no items, a transposed letter, a
+     filler word inside a template, a timer with no label, a unit the template
+     does not know, a todo with no items, the bayes intents, and a description
+     that compiles past the validator's section limit. */
+  (function () {
+    var engines = window.dayaEngines;
+    var sections = function (out) {
+      return out.recipe.sections.map(function (s) { return s.type; });
+    };
+    var threw = function (fn) {
+      try { fn(); } catch (err) { return String(err.message); }
+      return null;
+    };
+
+    var titleOnly = engines.run("rules", 'called "Errands". a 5 minute timer');
+    report(
+      titleOnly.recipe.title === "Errands" && sections(titleOnly).join(",") === "timer",
+      "a name sentence that carries nothing else still names the recipe",
+      JSON.stringify({ title: titleOnly.recipe.title, sections: sections(titleOnly) })
+    );
+    var descOnly = engines.run("rules", "a 5 minute timer. described as neat");
+    report(
+      descOnly.recipe.description === "neat",
+      "a description sentence that carries nothing else still sets the description",
+      JSON.stringify(descOnly.recipe.description)
+    );
+    var noSlug = engines.run("rules", 'called "!!!". a 5 minute timer');
+    report(
+      noSlug.recipe.title === "!!!" && sections(noSlug).join(",") === "timer",
+      "a name with nothing slug-shaped in it is kept as the title rather than dropped",
+      JSON.stringify(noSlug.recipe.title)
+    );
+    var listNoItems = threw(function () { engines.run("grammar", "a list:"); });
+    report(
+      listNoItems === "grammar: a list needs at least one item",
+      "the grammar engine refuses a list asked for with no items",
+      String(listNoItems)
+    );
+    var transposed = engines.run("template", "a 5 minute timre for tea");
+    report(
+      transposed.recipe.sections[0].label === "Tea" && transposed.recipe.sections[0].seconds === 300,
+      "the template engine reads a transposed pair of letters as the literal it was meant to be",
+      JSON.stringify(transposed.recipe.sections[0])
+    );
+    var filler = engines.run("template", "a 5 minute the timer for tea");
+    report(
+      filler.recipe.sections[0].label === "Tea",
+      "the template engine skips a filler word sitting where a literal belongs",
+      JSON.stringify(filler.recipe.sections[0])
+    );
+    var noLabel = engines.run("template", "a 5 minute timer");
+    report(
+      noLabel.recipe.sections[0].label === "Minute timer",
+      "a timer asked for with no label takes its label from the words that were there rather than coming out empty",
+      JSON.stringify(noLabel.recipe.sections[0].label)
+    );
+    var badUnit = threw(function () { engines.run("template", "a 5 banana timer"); });
+    report(
+      typeof badUnit === "string" && badUnit.indexOf("template engine could not match") === 0,
+      "a unit the template does not know is refused rather than read as a number of seconds",
+      String(badUnit)
+    );
+    var todoNoItems = engines.run("rules", "a todo list");
+    report(
+      Array.isArray(todoNoItems.recipe.sections[0].items) && todoNoItems.recipe.sections[0].items.length === 0,
+      "a todo asked for with no items is an empty todo rather than a missing one",
+      JSON.stringify(todoNoItems.recipe.sections[0].items)
+    );
+    var bayesTodo = engines.run("bayes", "a todo list with items: milk, bread");
+    report(
+      sections(bayesTodo).join(",") === "todo",
+      "the bayes engine reads a todo with items as a todo",
+      JSON.stringify(sections(bayesTodo))
+    );
+    var bayesText = engines.run("bayes", "a text: hello there");
+    report(
+      sections(bayesText).join(",") === "text",
+      "the bayes engine reads a text with a body as a text",
+      JSON.stringify(sections(bayesText))
+    );
+    var bayesLow = threw(function () { engines.run("bayes", "a list: apples, pears"); });
+    report(
+      typeof bayesLow === "string" && bayesLow.indexOf("bayes engine could not parse") === 0,
+      "the bayes engine refuses a guess below its confidence rather than answering with it",
+      String(bayesLow)
+    );
+    var bayesUnknown = threw(function () { engines.run("bayes", "flurble glorp"); });
+    report(
+      typeof bayesUnknown === "string" && bayesUnknown.indexOf("bayes engine could not parse") === 0,
+      "the bayes engine refuses text it cannot place at all",
+      String(bayesUnknown)
+    );
+    var words = engines.run("grammar", "twenty five minutes timer");
+    report(
+      words.recipe.sections[0].seconds === 1500,
+      "the grammar engine reads a number written as words",
+      JSON.stringify(words.recipe.sections[0].seconds)
+    );
+    var tooMany = [];
+    for (var i = 0; i < 30; i += 1) tooMany.push("a 5 minute timer for tea " + i);
+    var overLimit = threw(function () { engines.run("grammar", tooMany.join(". ")); });
+    report(
+      typeof overLimit === "string" && overLimit.indexOf("internal error: parsed recipe failed validation") === 0,
+      "an engine refuses its own recipe when a description compiles past the section limit",
+      String(overLimit)
+    );
+  })();
+
   /* Deterministic route through the real compose page DOM. */
   try {
     document.getElementById("description").value =
