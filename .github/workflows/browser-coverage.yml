@@ -24,13 +24,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      # The browser these checks drive is the runner image's, and a different Chrome compiles
-      # the same source into a different number of ranges: denting's saved-state measured
-      # 1088/2560 on one box and 972/2394 on the runner, same twelve scripts, which moved the
-      # merged figure by three. Print the version every run so a figure can be attributed to the
-      # browser that produced it.
+      # The browser is installed at a fixed version rather than taken from the runner image: a
+      # different Chrome compiles the same source into a different number of ranges, so an
+      # unpinned browser makes every figure a measurement of that day's image.
+      - name: Install the pinned Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: 159.0.8154.58
+      # The drivers launch Chrome through tools/v8-coverage.cjs, which reads CHROME_PATH.
+      - name: Point the drivers at it
+        run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
       - name: The browser these checks will drive
-        run: google-chrome --version
+        run: |
+          echo "CHROME_PATH=$CHROME_PATH"
+          "$CHROME_PATH" --version
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
