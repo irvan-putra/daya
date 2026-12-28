@@ -458,6 +458,15 @@
       "an accent word that is not the last one the loop reaches still sets the theme",
       JSON.stringify(amber.recipe.theme)
     );
+    /* Two accent words in one description: the loop takes the first name it
+       reaches in alphabetical order and returns on every name after it, so the
+       theme coming out as the first one is what proves the early return ran. */
+    var twoAccents = engines.run("rules", "a counter for pages, green, amber");
+    report(
+      twoAccents.recipe.theme && twoAccents.recipe.theme.accent === "amber",
+      "a description naming two accents takes the first the loop reaches and ignores the one after it",
+      JSON.stringify(twoAccents.recipe.theme)
+    );
     var noSlugTodo = engines.run("rules", 'called "!!!". a todo list');
     report(
       noSlugTodo.recipe.sections[0].storage_key === "app-todo",
