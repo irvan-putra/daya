@@ -235,11 +235,29 @@ export function mergeFile(entries, readFile = defaultReader) {
   };
 }
 
+/* The pages a pass may measure, each under the name its own pass gives it. A
+   pass that measures a page another pass already measures must name that page
+   (runHarness's pageKey), or its ranges open a second entry no pass can cover
+   and the merged figure gets worse while the pass looks like progress - the
+   fifth compose pass did exactly that, 20 gaps to 41, before pageKey. A name
+   that is not here is a pass that forgot, so the merge refuses it rather than
+   counting it. */
+const DECLARED_PAGES = new Set(['compose', 'web', 'view', 'preload']);
+
 export function mergeReports(reports, readFile = defaultReader) {
   const byPath = new Map();
   for (const report of reports) {
     for (const entry of report.files || []) {
       if (!entry.file) throw new Error('a report entry names no file');
+      const page = /^([^:/]+):\/harness\.html$/.exec(entry.file);
+      if (page && !DECLARED_PAGES.has(page[1])) {
+        throw new Error(
+          `a pass measured a page nobody declared: ${entry.file}. A pass that builds a page ` +
+            'another pass already measures has to name that page (runHarness\'s pageKey), or its ' +
+            'ranges open a second entry the merge cannot credit. If this is a new page, add its ' +
+            'name to DECLARED_PAGES.'
+        );
+      }
       const list = byPath.get(entry.file) || [];
       list.push(entry);
       byPath.set(entry.file, list);

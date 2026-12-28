@@ -104,6 +104,18 @@ function sourceWith({ functionAt = 180, expressionAt = 200 } = {}) {
   return () => chars.join('');
 }
 
+check('a pass that measures an undeclared page is refused, not merged', () => {
+  // The fifth compose pass opened its own page entry before it named the page it
+  // belongs to, and the figure went from 20 gaps to 41 while every check passed.
+  const a = report([{ file: 'compose:/harness.html', covered: 1, total: 1, ranges: ranges([[0, 100, 3]]) }]);
+  const b = report([{ file: 'compose-fail:/harness.html', covered: 1, total: 1, ranges: ranges([[0, 100, 3]]) }]);
+  assert.throws(() => mergeReports([a, b]), /nobody declared/, 'the undeclared page is refused');
+  const named = report([{ file: 'compose:/harness.html', covered: 1, total: 1, ranges: ranges([[200, 300, 2]]) }]);
+  const merged = mergeReports([a, named]);
+  assert.equal(merged.files.length, 1, 'a pass that names its page merges into one entry');
+  assert.equal(merged.files[0].ranges.length, 2);
+});
+
 check('a branch at zero in the pass that ran its function says so', () => {
   const a = report([{ file: '/compose-engines.js', covered: 2, total: 3, ranges: ranges([[0, 1000, 1], [180, 300, 1], [200, 260, 0]]) }]);
   const merged = mergeReports([a], sourceWith({ functionAt: 180 }));
