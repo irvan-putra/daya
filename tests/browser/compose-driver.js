@@ -380,6 +380,44 @@
     report(false, "classifier intent", "threw: " + err.message);
   }
 
+  /* The invariant the template engine's own checks used to hold: every head
+     word its matcher accepts is a head word its section builders know, so a
+     matched template always builds a section with a heading. The checks that
+     used to throw for a bad head are gone; this is what holds the invariant
+     now. */
+  try {
+    var textHeads = { text: "Text", note: "Note", intro: "Intro", about: "About" };
+    Object.keys(textHeads).forEach(function (head) {
+      var out = window.dayaEngines.run("template", head + ": some words");
+      var section = out.recipe.sections[0];
+      report(
+        section.type === "text" && section.heading === textHeads[head],
+        "the template engine builds a text section for the head '" + head + "'",
+        JSON.stringify(section)
+      );
+    });
+    ["todo", "tasks", "errands", "shopping", "grocery", "groceries", "checklist"].forEach(function (head) {
+      var out = window.dayaEngines.run("template", "a " + head + " with items: one, two");
+      var section = out.recipe.sections[0];
+      report(
+        section.type === "todo" && typeof section.heading === "string" && section.heading.length > 0,
+        "the template engine builds a todo section for the head '" + head + "'",
+        JSON.stringify(section)
+      );
+    });
+    ["a list: one, two", "list of one, two", "list one, two"].forEach(function (sentence) {
+      var out = window.dayaEngines.run("template", sentence);
+      var section = out.recipe.sections[0];
+      report(
+        section.type === "list" && section.items.length >= 1,
+        "the template engine builds a list for " + JSON.stringify(sentence),
+        JSON.stringify(section)
+      );
+    });
+  } catch (err) {
+    report(false, "template heads", "threw: " + err.message);
+  }
+
   /* The template engine's own defaults and its accent: a timer with no
      duration takes five minutes and says so, and an accent named in the
      sentence reaches the theme through this engine as it does through the

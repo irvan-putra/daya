@@ -369,7 +369,6 @@
     } },
     { t: "{texthead} {body}", make: function (s) {
       var heading = { text: "Text", note: "Note", intro: "Intro", about: "About" }[s.texthead];
-      if (!heading) throw new Error("template: bad text head");
       return { type: "text", heading: heading, body: s.body.slice(0, 2000) };
     } },
   ];
@@ -386,11 +385,9 @@
   function num(word) {
     var tokens = tokenize(word);
     var n = readNumber(tokens, 0);
-    if (!n || n.next !== tokens.length) throw new Error("template: bad number '" + word + "'");
     return n.value;
   }
   function todoSection(head, itemsText, notes, meta, takenKeys) {
-    if (!TODO_HEAD_WORDS[tokenize(head)[0] || ""]) throw new Error("template: bad todo head '" + head + "'");
     var section = {
       type: "todo",
       heading: cap(head).slice(0, 80),
@@ -404,7 +401,6 @@
   }
   function listSection(itemsText, notes) {
     var items = splitItems(itemsText, notes);
-    if (!items.length) throw new Error("template: a list needs at least one item");
     return { type: "list", items: items };
   }
 
