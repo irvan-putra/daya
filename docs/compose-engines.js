@@ -687,7 +687,7 @@
       var heading = { text: "Text", note: "Note", intro: "Intro", about: "About" }[m[1].toLowerCase()];
       return { type: "text", heading: heading, body: stripQuotes(m[2]).slice(0, 2000) };
     }
-    throw new Error("bayes: unknown intent");
+    throw new Error("bayes: unknown intent '" + intent + "'");
   }
 
   var CONFIDENCE_MIN = 0.55;
@@ -763,5 +763,14 @@
     );
   }
 
+  /* A seam for the engine's own tests, not an API: four guards below are unreachable through the
+     public surface, and this hands each one the input it guards against. Nothing on the page reads
+     it, and it exposes the guards only - not the engines, the templates or the parser. */
+  window.dayaEnginesTestSeam = {
+    matchTemplate: matchTemplate,
+    readNumber: readNumber,
+    cap: cap,
+    bayesSlots: bayesSlots,
+  };
   window.dayaEngines = { ENGINES: ENGINES, run: run };
 })();

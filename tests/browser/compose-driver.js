@@ -823,6 +823,47 @@
     );
   });
 
+  /* The guards the public surface cannot reach, handed their own input through the engine's test
+     seam: no words for readNumber to read, an empty string for cap, a template whose free slot is
+     followed by a literal, and an intent name outside the five. */
+  var seam = window.dayaEnginesTestSeam;
+  report(
+    seam && seam.readNumber([], 0) === null,
+    "readNumber with no words to read returns null",
+    String(seam && seam.readNumber([], 0))
+  );
+  report(
+    seam && seam.cap("") === "Timer",
+    "cap of an empty string is the default label",
+    JSON.stringify(seam && seam.cap(""))
+  );
+  var seamSpans = [{ t: "focus", start: 0, end: 5 }, { t: "timer", start: 6, end: 11 }];
+  var seamMatch = seam ? seam.matchTemplate("{label} timer", seamSpans, "focus timer") : null;
+  report(
+    seamMatch !== null && seamMatch.label === "focus",
+    "a free slot stops at the literal that follows it",
+    JSON.stringify(seamMatch)
+  );
+  var seamNoLiteral = seam
+    ? seam.matchTemplate("{label} timer", [{ t: "focus", start: 0, end: 5 }, { t: "minute", start: 6, end: 12 }], "focus minute")
+    : "no seam";
+  report(
+    seamNoLiteral === null,
+    "a free slot whose literal never arrives refuses the template",
+    JSON.stringify(seamNoLiteral)
+  );
+  var seamUnknown = null;
+  try {
+    seam.bayesSlots("reminder", "remind me", { leftovers: [] }, {}, []);
+  } catch (err) {
+    seamUnknown = err.message;
+  }
+  report(
+    seamUnknown !== null && seamUnknown.indexOf("reminder") !== -1,
+    "an intent outside the five is refused by name",
+    String(seamUnknown)
+  );
+
   /* A list longer than the cap keeps the first fifty and says so, through
      the engine as well as through the compose box. */
   try {
