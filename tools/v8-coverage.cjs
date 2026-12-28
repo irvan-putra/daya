@@ -173,6 +173,10 @@ async function collect({
       '--no-default-browser-check',
       '--disable-gpu',
       '--disable-dev-shm-usage',
+      // A hosted runner is not a desktop: Chrome's sandbox needs privileges the job does not have,
+      // and a launch that dies there never writes DevToolsActivePort, which reads as "the harness
+      // broke" rather than "the browser refused to start".
+      '--no-sandbox',
       '--window-size=1280,900',
       ...chromeArgs,
       'about:blank',
@@ -186,7 +190,15 @@ async function collect({
 
   let cdp;
   try {
-    const { port, path } = await waitForPort(userDataDir);
+    let port, path;
+    try {
+      ({ port, path } = await waitForPort(userDataDir));
+    } catch (err) {
+      // Chrome's own words are the only thing that says why it would not start. Without them the
+      // error names the symptom and hides the cause.
+      const said = stderr.trim().split('\n').slice(-3).join(' | ');
+      throw new Error(`${err.message}${said ? `; chrome said: ${said}` : '; chrome said nothing'}`);
+    }
     cdp = connect(`ws://127.0.0.1:${port}${path}`);
     await cdp.opened;
 
