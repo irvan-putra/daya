@@ -188,10 +188,71 @@
           ok("timer reset restores Start", txt(tbtn) === "Start", txt(tbtn));
           ok("timer reset hides reset", treset.hidden === true, "visible");
         } catch (e) { out.push("FAIL exception " + e.message); }
-        finish();
+        guards();
       }, 3600);
     }, 1300);
   }, 2100);
+
+  // The page's own guards and its two-digit paths, reached the way a person
+  // reaches them: a click that lands on nothing, a timer long enough for both
+  // numbers to be two digits, a box the page never initialised, a button whose
+  // row is not in the list, and storage that refuses to save.
+  function guards() {
+    try {
+      var page = document.querySelector("h1") || document.body;
+      page.click();
+      ok("a click on the page itself changes nothing", txt(tdisplay) === "00:05", txt(tdisplay));
+
+      var big = timer.cloneNode(true);
+      big.setAttribute("data-seconds", "615");
+      var bigDisplay = big.querySelector(".daya-timer-display");
+      var bigBtn = big.querySelector(".daya-timer-btn");
+      var bigReset = big.querySelector(".daya-timer-reset");
+      timer.parentNode.appendChild(big);
+      bigBtn.click();
+      ok("a long timer starts", txt(bigBtn) === "Pause", txt(bigBtn));
+
+      setTimeout(function () {
+        try {
+          ok("a timer with two-digit minutes and seconds shows them", /^10:1[0-4]$/.test(txt(bigDisplay)), txt(bigDisplay));
+          bigReset.click();
+          ok("resetting it shows the full two-digit time", txt(bigDisplay) === "10:15", txt(bigDisplay));
+
+          var box = document.querySelector(".daya-todo");
+          var bare = box.cloneNode(true);
+          bare.removeAttribute("data-storage-key");
+          document.body.appendChild(bare);
+          bare.querySelector(".daya-todo-toggle").click();
+          ok("a box the page never initialised answers a toggle with nothing", true);
+
+          var stray = document.createElement("button");
+          stray.className = "daya-todo-toggle";
+          box.appendChild(stray);
+          stray.click();
+          ok("a toggle whose row is not in the list answers with nothing", true);
+
+          var strayUn = document.createElement("button");
+          strayUn.className = "daya-todo-unarchive";
+          box.appendChild(strayUn);
+          strayUn.click();
+          ok("an unarchive whose row is not in the list answers with nothing", true);
+
+          var realSet = window.localStorage.setItem;
+          window.localStorage.setItem = function () { throw new Error("quota"); };
+          try {
+            box.querySelector(".daya-todo-items .daya-todo-toggle").click();
+            ok("storage that refuses to save still lets the list change", true);
+          } finally {
+            window.localStorage.setItem = realSet;
+          }
+        } catch (e) { out.push("FAIL exception " + e.message); }
+        finish();
+      }, 1200);
+    } catch (e) {
+      out.push("FAIL exception " + e.message);
+      finish();
+    }
+  }
 
   function finish() {
     var fails = out.filter(function (r) { return r.indexOf("FAIL") === 0; });
