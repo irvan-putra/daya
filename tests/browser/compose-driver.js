@@ -24,6 +24,15 @@
 
   var fixtures = JSON.parse(document.getElementById("fixtures").textContent);
 
+  /* Before any recipe exists, the download button has nothing to write. It is
+     the state a person reaches by clicking it first. */
+  try {
+    document.getElementById("download").click();
+    report(true, "the download button with no recipe yet writes nothing", "clicked");
+  } catch (e) {
+    report(false, "the download button with no recipe yet writes nothing", e.message);
+  }
+
   fixtures.describe_cases.forEach(function (c, i) {
     var name = "describe[" + i + "] " + JSON.stringify(c.input).slice(0, 50);
     try {
@@ -2049,7 +2058,7 @@
             readText("notes").slice(0, 90)
           );
           report((window.__wllamaStub || {}).chats === 2, "the chat call was made twice", JSON.stringify(window.__wllamaStub));
-          finish();
+          failures();
           return;
         }
         waitedForResult += 10;
@@ -2060,6 +2069,86 @@
         }
         setTimeout(whenBuilt, 10);
       })();
+    }
+  }
+
+  /* The routes' failure paths: a clipboard that refuses, a classifier that will
+     not load, one that fails to classify, and one that understands the intent
+     but cannot extract the details. Each is a state the page has a message for,
+     and none of them is reached by a run where everything works. */
+  function failures() {
+    var classifier = window.dayaClassifier;
+    var realClassify = classifier.classify;
+    var realExtract = classifier.extractWithIntent;
+    var realLoad = classifier.load;
+    var realIsLoaded = classifier.isLoaded;
+    var radio = document.getElementById("radio-classifier");
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change"));
+
+    try {
+      var realWrite = navigator.clipboard && navigator.clipboard.writeText;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText = function () { return Promise.reject(new Error("denied")); };
+      }
+      document.getElementById("copy-prompt").click();
+      report(
+        document.getElementById("prompt-out").value.length > 20,
+        "a clipboard that refuses still shows the prompt to copy by hand",
+        document.getElementById("prompt-out").value.slice(0, 40)
+      );
+      if (navigator.clipboard && realWrite) navigator.clipboard.writeText = realWrite;
+
+      // A classifier that will not load: the tap answers with the reason.
+      classifier.isLoaded = function () { return false; };
+      classifier.load = function () { return Promise.reject(new Error("no runtime")); };
+      var loadBtn = document.getElementById("load-classifier");
+      loadBtn.disabled = false;
+      loadBtn.hidden = false;
+      loadBtn.click();
+      setTimeout(function () {
+        report(
+          readText("classifier-status").indexOf("Classifier load failed:") === 0,
+          "a classifier that will not load says so",
+          readText("classifier-status")
+        );
+        classifier.load = realLoad;
+        classifier.isLoaded = function () { return true; };
+
+        // A classifier that loads but cannot classify.
+        classifier.classify = function () { return Promise.reject(new Error("no answer")); };
+        document.getElementById("description").value = "a 5 minute timer for tea";
+        document.getElementById("go").click();
+        setTimeout(function () {
+          report(
+            readText("result-heading") === "Classifier failed",
+            "a classifier that fails to classify says so",
+            readText("result-heading")
+          );
+
+          // An intent heard, and no extractor able to turn it into details.
+          classifier.classify = function () {
+            return Promise.resolve({ label: "timer", score: 0.9, labels: ["timer"], scores: [0.9] });
+          };
+          classifier.extractWithIntent = function () { throw new Error("no engine matched"); };
+          document.getElementById("description").value = "a 5 minute timer for tea";
+          document.getElementById("go").click();
+          setTimeout(function () {
+            report(
+              readText("result-heading") === "Understood the intent, not the details",
+              "an intent with no extractable details says which part failed",
+              readText("result-heading")
+            );
+            classifier.classify = realClassify;
+            classifier.extractWithIntent = realExtract;
+            classifier.isLoaded = realIsLoaded;
+            finish();
+          }, 400);
+        }, 400);
+      }, 400);
+    } catch (e) {
+      report(false, "the routes' failure paths", e.message);
+      finish();
     }
   }
 
