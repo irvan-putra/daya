@@ -590,6 +590,10 @@
   window.dayaCore = {
     describe: describe,
     validateRecipe: validateRecipe,
+    /* The type list the dispatch is checked against, so a caller can hold the
+       two in step: a type listed here with no branch has to throw rather than
+       quietly produce nothing. */
+    SECTION_TYPES: SECTION_TYPES,
     DescribeError: DescribeError,
     ACCENTS: ACCENTS,
     SCHEMA_BRIEF: SCHEMA_BRIEF,

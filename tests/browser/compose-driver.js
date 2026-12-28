@@ -277,6 +277,38 @@
       "an empty sentence between two full stops is skipped rather than failing the description",
       JSON.stringify(doubledStop.recipe.sections)
     );
+    /* The two throws the gate counted and no input reached. Both are reachable
+       through a seam rather than through the parser, so they are called
+       directly instead of the guard being traded away for a number:
+       a type listed with no branch has to throw, and describe's own recipe
+       check has to refuse a recipe that grew past what the validator allows. */
+    var typeThrew = null;
+    window.dayaCore.SECTION_TYPES.push("sundial");
+    try {
+      window.dayaCore.validateRecipe({ domain: "web", title: "ok", sections: [{ type: "sundial" }] });
+    } catch (err) {
+      typeThrew = err.message;
+    } finally {
+      window.dayaCore.SECTION_TYPES.pop();
+    }
+    report(
+      typeThrew === "unhandled section type",
+      "a type listed with no branch throws rather than quietly producing nothing",
+      String(typeThrew)
+    );
+    var tooMany = 'called "Errands". ';
+    for (var t = 0; t < 30; t += 1) tooMany += "a 5 minute timer for tea " + t + ". ";
+    var recipeThrew = null;
+    try {
+      window.dayaCore.describe(tooMany);
+    } catch (err) {
+      recipeThrew = err.message;
+    }
+    report(
+      typeof recipeThrew === "string" && recipeThrew.indexOf("internal error: parsed recipe failed validation") === 0,
+      "describe refuses its own recipe when a description grows past the validator's limit",
+      String(recipeThrew)
+    );
     var barePrompt = window.dayaCore.chatbotPrompt();
     report(
       typeof barePrompt === "string" && barePrompt.indexOf("<your app description here>") !== -1,
