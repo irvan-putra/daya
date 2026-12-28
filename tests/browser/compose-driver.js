@@ -427,6 +427,63 @@
     );
   })();
 
+  /* The engine branches that were reported at zero inside functions the page does
+     enter: a sentence that is only the name, one that is only the description,
+     an accent word that is not the last one alphabetically, a name with nothing
+     slug-shaped in it on a todo (the only section that needs a storage key), a
+     todo head longer than "todo list", a todo with no items in the grammar
+     engine, and a single substituted letter in a template literal. */
+  (function () {
+    var engines = window.dayaEngines;
+    var threw = function (fn) {
+      try { fn(); } catch (err) { return String(err.message); }
+      return null;
+    };
+
+    var nameOnly = threw(function () { engines.run("rules", 'called "Errands"'); });
+    report(
+      typeof nameOnly === "string" && nameOnly.indexOf("no recognizable sections") === 0,
+      "a description that is only a name is refused rather than becoming an empty recipe",
+      String(nameOnly)
+    );
+    var descOnly = threw(function () { engines.run("rules", "described as neat"); });
+    report(
+      typeof descOnly === "string" && descOnly.indexOf("no recognizable sections") === 0,
+      "a description that is only a description is refused the same way",
+      String(descOnly)
+    );
+    var amber = engines.run("rules", "a counter for pages, amber");
+    report(
+      amber.recipe.theme && amber.recipe.theme.accent === "amber",
+      "an accent word that is not the last one the loop reaches still sets the theme",
+      JSON.stringify(amber.recipe.theme)
+    );
+    var noSlugTodo = engines.run("rules", 'called "!!!". a todo list');
+    report(
+      noSlugTodo.recipe.sections[0].storage_key === "app-todo",
+      "a todo whose name has nothing slug-shaped in it falls back to a storage key rather than an empty one",
+      JSON.stringify(noSlugTodo.recipe.sections[0].storage_key)
+    );
+    var shopping = engines.run("grammar", "a shopping list with items: milk");
+    report(
+      shopping.recipe.sections[0].heading === "Shopping list",
+      "a todo head longer than 'todo list' names the section",
+      JSON.stringify(shopping.recipe.sections[0].heading)
+    );
+    var grammarTodo = engines.run("grammar", "a todo list");
+    report(
+      Array.isArray(grammarTodo.recipe.sections[0].items) && grammarTodo.recipe.sections[0].items.length === 0,
+      "the grammar engine reads a todo with no items as an empty todo",
+      JSON.stringify(grammarTodo.recipe.sections[0].items)
+    );
+    var substituted = engines.run("template", "a 5 minute timor for tea");
+    report(
+      substituted.recipe.sections[0].label === "Tea" && substituted.recipe.sections[0].seconds === 300,
+      "the template engine reads one substituted letter as the literal it was meant to be",
+      JSON.stringify(substituted.recipe.sections[0])
+    );
+  })();
+
   /* Deterministic route through the real compose page DOM. */
   try {
     document.getElementById("description").value =
