@@ -18,7 +18,7 @@
     {
      "startOffset": 1382,
      "endOffset": 1433,
-     "count": 9
+     "count": 8
     },
     {
      "startOffset": 1682,
@@ -190,7 +190,7 @@
     {
      "startOffset": 1034,
      "endOffset": 1195,
-     "count": 260
+     "count": 262
     },
     {
      "startOffset": 1100,
@@ -200,7 +200,7 @@
     {
      "startOffset": 1199,
      "endOffset": 1590,
-     "count": 818
+     "count": 828
     },
     {
      "startOffset": 1293,
@@ -210,12 +210,12 @@
     {
      "startOffset": 1363,
      "endOffset": 1394,
-     "count": 812
+     "count": 822
     },
     {
      "startOffset": 1394,
      "endOffset": 1418,
-     "count": 808
+     "count": 818
     },
     {
      "startOffset": 1420,
@@ -225,7 +225,7 @@
     {
      "startOffset": 1568,
      "endOffset": 1589,
-     "count": 807
+     "count": 817
     },
     {
      "startOffset": 1594,
@@ -265,12 +265,12 @@
     {
      "startOffset": 1963,
      "endOffset": 2183,
-     "count": 569
+     "count": 573
     },
     {
      "startOffset": 2049,
      "endOffset": 2177,
-     "count": 1637
+     "count": 1648
     },
     {
      "startOffset": 2105,
@@ -280,12 +280,12 @@
     {
      "startOffset": 2187,
      "endOffset": 7716,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 2292,
      "endOffset": 2317,
-     "count": 258
+     "count": 260
     },
     {
      "startOffset": 2319,
@@ -295,7 +295,7 @@
     {
      "startOffset": 2390,
      "endOffset": 2466,
-     "count": 258
+     "count": 260
     },
     {
      "startOffset": 2466,
@@ -305,12 +305,12 @@
     {
      "startOffset": 2573,
      "endOffset": 2601,
-     "count": 255
+     "count": 257
     },
     {
      "startOffset": 2601,
      "endOffset": 2966,
-     "count": 29
+     "count": 30
     },
     {
      "startOffset": 2886,
@@ -320,17 +320,17 @@
     {
      "startOffset": 2898,
      "endOffset": 2966,
-     "count": 28
+     "count": 29
     },
     {
      "startOffset": 2966,
      "endOffset": 2994,
-     "count": 226
+     "count": 227
     },
     {
      "startOffset": 2994,
      "endOffset": 4010,
-     "count": 40
+     "count": 41
     },
     {
      "startOffset": 3145,
@@ -345,7 +345,7 @@
     {
      "startOffset": 3337,
      "endOffset": 3369,
-     "count": 38
+     "count": 39
     },
     {
      "startOffset": 3371,
@@ -355,7 +355,7 @@
     {
      "startOffset": 3491,
      "endOffset": 3580,
-     "count": 38
+     "count": 39
     },
     {
      "startOffset": 3580,
@@ -375,7 +375,7 @@
     {
      "startOffset": 3659,
      "endOffset": 3891,
-     "count": 38
+     "count": 39
     },
     {
      "startOffset": 3891,
@@ -385,12 +385,12 @@
     {
      "startOffset": 3903,
      "endOffset": 3965,
-     "count": 35
+     "count": 36
     },
     {
      "startOffset": 3965,
      "endOffset": 3971,
-     "count": 28
+     "count": 29
     },
     {
      "startOffset": 3972,
@@ -605,7 +605,7 @@
     {
      "startOffset": 3680,
      "endOffset": 3873,
-     "count": 167
+     "count": 173
     },
     {
      "startOffset": 3815,
@@ -615,7 +615,7 @@
     {
      "startOffset": 3826,
      "endOffset": 3865,
-     "count": 166
+     "count": 172
     },
     {
      "startOffset": 5013,
@@ -650,17 +650,17 @@
     {
      "startOffset": 7720,
      "endOffset": 10701,
-     "count": 260
+     "count": 262
     },
     {
      "startOffset": 7842,
      "endOffset": 7871,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 7872,
      "endOffset": 7896,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 7898,
@@ -670,17 +670,17 @@
     {
      "startOffset": 8006,
      "endOffset": 8213,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 8213,
      "endOffset": 8233,
-     "count": 256
+     "count": 258
     },
     {
      "startOffset": 8233,
      "endOffset": 8268,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 8268,
@@ -690,7 +690,7 @@
     {
      "startOffset": 8427,
      "endOffset": 8520,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 8520,
@@ -730,7 +730,7 @@
     {
      "startOffset": 8999,
      "endOffset": 9054,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 9054,
@@ -770,7 +770,7 @@
     {
      "startOffset": 9817,
      "endOffset": 9889,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 9889,
@@ -780,12 +780,12 @@
     {
      "startOffset": 9944,
      "endOffset": 10321,
-     "count": 257
+     "count": 259
     },
     {
      "startOffset": 9974,
      "endOffset": 10007,
-     "count": 255
+     "count": 257
     },
     {
      "startOffset": 10009,
@@ -795,27 +795,27 @@
     {
      "startOffset": 10113,
      "endOffset": 10321,
-     "count": 253
+     "count": 255
     },
     {
      "startOffset": 10321,
      "endOffset": 10700,
-     "count": 258
+     "count": 260
     },
     {
      "startOffset": 10144,
      "endOffset": 10313,
-     "count": 259
+     "count": 261
     },
     {
      "startOffset": 10276,
      "endOffset": 10305,
-     "count": 233
+     "count": 235
     },
     {
      "startOffset": 10373,
      "endOffset": 10643,
-     "count": 233
+     "count": 235
     },
     {
      "startOffset": 10432,
@@ -1301,8 +1301,8 @@
   },
   {
    "file": "/compose-engines.js",
-   "covered": 299,
-   "total": 314,
+   "covered": 301,
+   "total": 315,
    "ranges": [
     {
      "startOffset": 0,
@@ -1317,17 +1317,17 @@
     {
      "startOffset": 1509,
      "endOffset": 1732,
-     "count": 141
+     "count": 148
     },
     {
      "startOffset": 1587,
      "endOffset": 1626,
-     "count": 131
+     "count": 138
     },
     {
      "startOffset": 1607,
      "endOffset": 1625,
-     "count": 130
+     "count": 137
     },
     {
      "startOffset": 1627,
@@ -1342,17 +1342,17 @@
     {
      "startOffset": 1736,
      "endOffset": 3324,
-     "count": 122
+     "count": 124
     },
     {
      "startOffset": 3122,
      "endOffset": 3227,
-     "count": 118
+     "count": 120
     },
     {
      "startOffset": 1903,
      "endOffset": 3095,
-     "count": 152
+     "count": 154
     },
     {
      "startOffset": 1990,
@@ -1362,7 +1362,7 @@
     {
      "startOffset": 1997,
      "endOffset": 2057,
-     "count": 149
+     "count": 151
     },
     {
      "startOffset": 2057,
@@ -1382,7 +1382,7 @@
     {
      "startOffset": 2305,
      "endOffset": 2657,
-     "count": 149
+     "count": 151
     },
     {
      "startOffset": 2657,
@@ -1402,12 +1402,12 @@
     {
      "startOffset": 2960,
      "endOffset": 3089,
-     "count": 149
+     "count": 151
     },
     {
      "startOffset": 2353,
      "endOffset": 2593,
-     "count": 894
+     "count": 906
     },
     {
      "startOffset": 2400,
@@ -1437,7 +1437,7 @@
     {
      "startOffset": 3771,
      "endOffset": 4584,
-     "count": 104
+     "count": 106
     },
     {
      "startOffset": 3840,
@@ -1447,7 +1447,7 @@
     {
      "startOffset": 3898,
      "endOffset": 4009,
-     "count": 101
+     "count": 103
     },
     {
      "startOffset": 4009,
@@ -1457,7 +1457,7 @@
     {
      "startOffset": 4047,
      "endOffset": 4078,
-     "count": 101
+     "count": 103
     },
     {
      "startOffset": 4078,
@@ -1467,7 +1467,7 @@
     {
      "startOffset": 4117,
      "endOffset": 4194,
-     "count": 101
+     "count": 103
     },
     {
      "startOffset": 4194,
@@ -1477,7 +1477,7 @@
     {
      "startOffset": 4304,
      "endOffset": 4446,
-     "count": 100
+     "count": 102
     },
     {
      "startOffset": 4446,
@@ -1487,12 +1487,12 @@
     {
      "startOffset": 4489,
      "endOffset": 4583,
-     "count": 100
+     "count": 102
     },
     {
      "startOffset": 4588,
      "endOffset": 5030,
-     "count": 39
+     "count": 40
     },
     {
      "startOffset": 4912,
@@ -1502,12 +1502,12 @@
     {
      "startOffset": 4703,
      "endOffset": 4882,
-     "count": 129
+     "count": 135
     },
     {
      "startOffset": 4818,
      "endOffset": 4876,
-     "count": 128
+     "count": 134
     },
     {
      "startOffset": 4847,
@@ -1517,12 +1517,12 @@
     {
      "startOffset": 4868,
      "endOffset": 4874,
-     "count": 126
+     "count": 132
     },
     {
      "startOffset": 5681,
      "endOffset": 5806,
-     "count": 720
+     "count": 724
     },
     {
      "startOffset": 5810,
@@ -2142,7 +2142,7 @@
     {
      "startOffset": 16487,
      "endOffset": 16620,
-     "count": 10
+     "count": 11
     },
     {
      "startOffset": 16624,
@@ -2502,12 +2502,12 @@
     {
      "startOffset": 23833,
      "endOffset": 24563,
-     "count": 20
+     "count": 22
     },
     {
      "startOffset": 23877,
      "endOffset": 23895,
-     "count": 19
+     "count": 21
     },
     {
      "startOffset": 23895,
@@ -2537,52 +2537,52 @@
     {
      "startOffset": 24567,
      "endOffset": 25409,
-     "count": 20
+     "count": 22
     },
     {
      "startOffset": 24648,
      "endOffset": 24712,
-     "count": 100
+     "count": 110
     },
     {
      "startOffset": 24744,
      "endOffset": 25066,
-     "count": 100
+     "count": 110
     },
     {
      "startOffset": 24854,
      "endOffset": 25013,
-     "count": 300
+     "count": 355
     },
     {
      "startOffset": 24918,
      "endOffset": 24922,
-     "count": 249
+     "count": 299
     },
     {
      "startOffset": 25085,
      "endOffset": 25128,
-     "count": 143
+     "count": 158
     },
     {
      "startOffset": 25188,
      "endOffset": 25270,
-     "count": 100
+     "count": 110
     },
     {
      "startOffset": 25308,
      "endOffset": 25336,
-     "count": 100
+     "count": 110
     },
     {
      "startOffset": 25357,
      "endOffset": 25385,
-     "count": 100
+     "count": 110
     },
     {
      "startOffset": 25413,
      "endOffset": 27897,
-     "count": 15
+     "count": 17
     },
     {
      "startOffset": 25542,
@@ -2677,7 +2677,7 @@
     {
      "startOffset": 26559,
      "endOffset": 26590,
-     "count": 10
+     "count": 12
     },
     {
      "startOffset": 26590,
@@ -2692,7 +2692,7 @@
     {
      "startOffset": 26851,
      "endOffset": 26879,
-     "count": 8
+     "count": 10
     },
     {
      "startOffset": 26879,
@@ -2707,22 +2707,27 @@
     {
      "startOffset": 27225,
      "endOffset": 27253,
-     "count": 6
+     "count": 8
     },
     {
      "startOffset": 27253,
      "endOffset": 27443,
-     "count": 1
+     "count": 2
     },
     {
      "startOffset": 27301,
      "endOffset": 27344,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 27345,
+     "endOffset": 27397,
+     "count": 1
     },
     {
      "startOffset": 27443,
      "endOffset": 27847,
-     "count": 5
+     "count": 6
     },
     {
      "startOffset": 27592,
@@ -2782,7 +2787,7 @@
     {
      "startOffset": 27931,
      "endOffset": 29144,
-     "count": 20
+     "count": 22
     },
     {
      "startOffset": 29003,
@@ -2792,12 +2797,12 @@
     {
      "startOffset": 29096,
      "endOffset": 29143,
-     "count": 14
+     "count": 16
     },
     {
      "startOffset": 28146,
      "endOffset": 28977,
-     "count": 20
+     "count": 22
     },
     {
      "startOffset": 28358,
@@ -2807,7 +2812,7 @@
     {
      "startOffset": 28567,
      "endOffset": 28896,
-     "count": 15
+     "count": 17
     },
     {
      "startOffset": 28896,
@@ -2817,7 +2822,7 @@
     {
      "startOffset": 28213,
      "endOffset": 28250,
-     "count": 76
+     "count": 88
     },
     {
      "startOffset": 29219,
@@ -2827,12 +2832,12 @@
     {
      "startOffset": 29839,
      "endOffset": 30865,
-     "count": 154
+     "count": 156
     },
     {
      "startOffset": 29903,
      "endOffset": 30174,
-     "count": 149
+     "count": 151
     },
     {
      "startOffset": 30029,
@@ -2842,7 +2847,7 @@
     {
      "startOffset": 30084,
      "endOffset": 30174,
-     "count": 148
+     "count": 150
     },
     {
      "startOffset": 30174,
@@ -2867,12 +2872,12 @@
     {
      "startOffset": 29952,
      "endOffset": 30007,
-     "count": 596
+     "count": 604
     },
     {
      "startOffset": 29994,
      "endOffset": 30005,
-     "count": 148
+     "count": 150
     }
    ]
   },
