@@ -479,6 +479,21 @@
     /* A sentence that is only the name, or only the description: the splitter
        keeps newline- and semicolon-separated sentences apart, so one of them can
        be nothing but the name and the rest of the description follows it. */
+    /* A duration written as "an hour" and one written as a bare number with no
+       unit: the first is the only way the a/an-means-one branch is taken, and the
+       second is the end of the token list the reader has to refuse. */
+    var anHour = engines.run("grammar", "a timer for an hour");
+    report(
+      anHour.recipe.sections[0].seconds === 3600,
+      "a duration written as 'an hour' is read as one hour",
+      JSON.stringify(anHour.recipe.sections[0].seconds)
+    );
+    var bareNumber = threw(function () { engines.run("grammar", "a timer for 5"); });
+    report(
+      bareNumber === "grammar: timer without a duration",
+      "a number with no unit is refused rather than read as seconds",
+      String(bareNumber)
+    );
     var nameSentence = engines.run("rules", 'called "Errands"\na 5 minute timer');
     report(
       nameSentence.recipe.title === "Errands" && nameSentence.recipe.sections[0].type === "timer",
