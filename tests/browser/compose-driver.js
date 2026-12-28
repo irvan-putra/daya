@@ -482,6 +482,27 @@
     /* A duration written as "an hour" and one written as a bare number with no
        unit: the first is the only way the a/an-means-one branch is taken, and the
        second is the end of the token list the reader has to refuse. */
+    /* The template engine's other shapes: a single-word todo head with nothing
+       after it, a list with no colon, and a todo head with the item phrase but no
+       colon either. */
+    var bareTodo = engines.run("template", "todo");
+    report(
+      bareTodo.recipe.sections[0].type === "todo" && bareTodo.recipe.sections[0].heading === "Todo",
+      "a single-word todo head with nothing after it is a todo",
+      JSON.stringify(bareTodo.recipe.sections[0].heading)
+    );
+    var bareList = engines.run("template", "list a, b");
+    report(
+      JSON.stringify(bareList.recipe.sections[0].items) === JSON.stringify(["a", "b"]),
+      "a list with no colon still reads its items",
+      JSON.stringify(bareList.recipe.sections[0].items)
+    );
+    var noColonTodo = engines.run("template", "todo list with items");
+    report(
+      noColonTodo.recipe.sections[0].type === "todo" && noColonTodo.recipe.sections[0].heading === "Todo list",
+      "a todo head with the item phrase and no colon is still a todo",
+      JSON.stringify(noColonTodo.recipe.sections[0].heading)
+    );
     var anHour = engines.run("grammar", "a timer for an hour");
     report(
       anHour.recipe.sections[0].seconds === 3600,
