@@ -36,22 +36,37 @@
     return pipe !== null;
   }
 
-  function load(onStatus) {
-    if (pipe) return Promise.resolve();
+  /* What the page says while the model arrives. Split out of the download so the
+   * branching can be driven without one: every branch here is a message rule,
+   * and a test that has to fetch 27 MB to reach a string is a test nobody runs. */
+  function progressMessage(p, onStatus) {
+    if (!onStatus) return;
+    if (p && p.status === "progress" && p.total) {
+      onStatus("Downloading classifier... " + Math.round((p.loaded / p.total) * 100) + "%");
+    } else if (p && p.status === "ready") {
+      onStatus("Classifier ready.");
+    }
+  }
+
+  /* The real download, kept as the default so a test can hand load() its own:
+   * the branches worth measuring are "already loaded" and "no status sink",
+   * and neither needs a network. */
+  function download(onStatus) {
     return import(TRANSFORMERS_URL).then(function (T) {
       T.env.allowLocalModels = false;
       return T.pipeline("zero-shot-classification", MODEL_ID, {
         dtype: "q8",
         progress_callback: function (p) {
-          if (!onStatus) return;
-          if (p && p.status === "progress" && p.total) {
-            onStatus("Downloading classifier... " + Math.round((p.loaded / p.total) * 100) + "%");
-          } else if (p && p.status === "ready") {
-            onStatus("Classifier ready.");
-          }
+          progressMessage(p, onStatus);
         },
       });
-    }).then(function (p) {
+    });
+  }
+
+  function load(onStatus, downloader) {
+    if (pipe) return Promise.resolve();
+    var get = downloader || download;
+    return get(onStatus).then(function (p) {
       pipe = p;
     });
   }
@@ -102,5 +117,6 @@
     load: load,
     classify: classify,
     extractWithIntent: extractWithIntent,
+    progressMessage: progressMessage,
   };
 })();

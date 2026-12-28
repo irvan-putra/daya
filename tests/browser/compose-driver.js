@@ -1189,6 +1189,19 @@
   classifier.load = realClassifier.load;
   classifier.classify = realClassifier.classify;
   report(classifier.isLoaded() === false, "classifier not loaded until the tap", classifier.isLoaded());
+  // The status rules, driven without a download: the sink may be absent, a
+  // progress event may carry a total, and a ready event says it is ready.
+  var said = [];
+  var sink = function (m) { said.push(m); };
+  classifier.progressMessage({ status: "progress", loaded: 1, total: 4 }, sink);
+  report(said[0] === "Downloading classifier... 25%", "a progress event with a total reports a percentage", String(said[0]));
+  classifier.progressMessage({ status: "ready" }, sink);
+  report(said[1] === "Classifier ready.", "a ready event says the classifier is ready", String(said[1]));
+  var before = said.length;
+  classifier.progressMessage({ status: "progress", loaded: 1 }, sink);
+  classifier.progressMessage({}, sink);
+  classifier.progressMessage({ status: "progress", loaded: 1, total: 4 });
+  report(said.length === before, "events with no total, and a call with no sink, say nothing", said.slice(before).join("|"));
   var radio = document.getElementById("radio-classifier");
   radio.checked = true;
   radio.dispatchEvent(new Event("change"));
