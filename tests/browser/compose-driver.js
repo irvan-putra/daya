@@ -205,19 +205,83 @@
       "validate rejects a back that is not an object",
       JSON.stringify(badBack.errors)
     );
-    var unknownType = null;
+    /* An unknown type is refused by the type check before the dispatch reaches
+       the core's own "unhandled section type" throw, so that throw cannot be
+       reached while every entry in SECTION_TYPES has a branch. What a person
+       can produce is the refusal, so that is what this asserts. */
+    var unknownType = window.dayaCore.validateRecipe({
+      domain: "web", title: "ok",
+      sections: [{ type: "sundial", heading: "x" }],
+    });
+    report(
+      JSON.stringify(unknownType.errors) ===
+        JSON.stringify(["sections[0].type: must be one of: text, list, counter, quiz, timer, todo"]),
+      "validate refuses a section type the core does not know",
+      JSON.stringify(unknownType.errors)
+    );
+  })();
+
+  /* A choice or a starter item that is not a string (so the list has the right
+     length and still has a bad entry), a list whose items all strip to nothing,
+     a list with an empty part between its separators, a title sentence that is
+     only the title, and a prompt built with no description at all. */
+  (function () {
+    var badChoice = window.dayaCore.validateRecipe({
+      domain: "web", title: "ok",
+      sections: [{ type: "quiz", question: "q?", choices: ["a", 7], answer: 0 }],
+    });
+    report(
+      JSON.stringify(badChoice.errors) === JSON.stringify(["sections[0].choices[1]: must be a string"]),
+      "validate rejects a quiz whose choice is not a string",
+      JSON.stringify(badChoice.errors)
+    );
+    var badItem = window.dayaCore.validateRecipe({
+      domain: "web", title: "ok",
+      sections: [{ type: "todo", storage_key: "k", items: ["ok", 7] }],
+    });
+    report(
+      JSON.stringify(badItem.errors) === JSON.stringify(["sections[0].items[1]: must be a string"]),
+      "validate rejects a todo whose starter item is not a string",
+      JSON.stringify(badItem.errors)
+    );
+    var emptyList = window.dayaCore.describe('called "Errands". text: hello there. a list: ""');
+    report(
+      emptyList.recipe.sections.length === 1 &&
+        emptyList.notes.length > 0 &&
+        emptyList.notes[0].indexOf("a list needs at least one item") === 0,
+      "a list whose items all strip to nothing is dropped with a note saying why",
+      JSON.stringify(emptyList.notes)
+    );
+    var gapInList = window.dayaCore.describe('called "Errands". text: hello. a list: apples and and pears');
+    var listSection = gapInList.recipe.sections.filter(function (s) { return s.type === "list"; })[0];
+    report(
+      listSection !== undefined &&
+        JSON.stringify(listSection.items) === JSON.stringify(["apples", "pears"]),
+      "an empty part between a list's separators is skipped rather than becoming an item",
+      JSON.stringify(listSection && listSection.items)
+    );
+    var titleOnly = null;
     try {
-      window.dayaCore.validateRecipe({
-        domain: "web", title: "ok",
-        sections: [{ type: "sundial", heading: "x" }],
-      });
+      window.dayaCore.describe('called "Errands".');
     } catch (err) {
-      unknownType = err.message;
+      titleOnly = err.message;
     }
     report(
-      unknownType === "unhandled section type",
-      "a section type the core does not know throws rather than passing validation",
-      String(unknownType)
+      typeof titleOnly === "string" && titleOnly.indexOf("no recognizable sections") === 0,
+      "a description that is only a name is refused rather than becoming an empty recipe",
+      String(titleOnly)
+    );
+    var doubledStop = window.dayaCore.describe('called "Errands".. text: hello there');
+    report(
+      doubledStop.recipe.sections.length === 1 && doubledStop.recipe.sections[0].type === "text",
+      "an empty sentence between two full stops is skipped rather than failing the description",
+      JSON.stringify(doubledStop.recipe.sections)
+    );
+    var barePrompt = window.dayaCore.chatbotPrompt();
+    report(
+      typeof barePrompt === "string" && barePrompt.indexOf("<your app description here>") !== -1,
+      "the chatbot prompt built with no description carries the placeholder rather than the word undefined",
+      typeof barePrompt === "string" ? barePrompt.slice(0, 60) : String(barePrompt)
     );
   })();
 
