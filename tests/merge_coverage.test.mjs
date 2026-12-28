@@ -32,6 +32,21 @@ check('an uncovered range in one pass does not hide a covered one in another', (
   assert.equal(merged.files[0].total, 2);
 });
 
+check('a wider zero range from one pass does not hide code another pass covered', () => {
+  // The shape the compose pass and the preload pass actually produced: the same
+  // function compiled into different boundaries. Keying by offsets alone counted
+  // 1798-1979 as a gap while 1798-1898 was covered.
+  const a = report([{ file: '/compose-classifier.js', covered: 1, total: 1, ranges: ranges([[1798, 1898, 2]]) }]);
+  const b = report([{ file: '/compose-classifier.js', covered: 0, total: 1, ranges: ranges([[1798, 1979, 0]]) }]);
+  const merged = mergeReports([a, b]);
+  assert.equal(merged.files[0].total, 2, 'the file splits at both boundaries');
+  assert.equal(merged.files[0].covered, 1, 'the covered half stays covered');
+  const gap = merged.files[0].ranges.filter((r) => r.count === 0);
+  assert.equal(gap.length, 1);
+  assert.equal(gap[0].startOffset, 1898, 'the gap starts where the covered range ended');
+  assert.equal(gap[0].endOffset, 1979);
+});
+
 check('a file only one pass loaded is kept whole', () => {
   const a = report([{ file: '/compose-core.js', covered: 2, total: 3, ranges: ranges([[0, 1, 1], [1, 2, 1], [2, 3, 0]]) }]);
   const merged = mergeReports([a]);

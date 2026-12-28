@@ -17,7 +17,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // covered if any pass covered it; a merge that took a maximum per range would
 // report the same shape of number and answer a different question.
 export function mergeFile(entries) {
-  const ranges = new Map();
+  // A pass reports the ranges it compiled, and two passes can compile the same
+  // function into different boundaries: one may report 1798-1898 covered while
+  // another reports 1798-1979 at zero. Keying the union by exact offsets keeps
+  // both, so the wider zero range reads as a gap over code the other pass
+  // covered - a gap that no test can close, because the code does run. The
+  // merge therefore splits the file at every boundary either pass reported and
+  // takes, for each piece, the highest count any pass gave it.
+  const bounds = new Set();
+  const all = [];
   for (const entry of entries) {
     if (!Array.isArray(entry.ranges)) {
       throw new Error(
@@ -25,21 +33,28 @@ export function mergeFile(entries) {
       );
     }
     for (const range of entry.ranges) {
-      const key = range.startOffset + '-' + range.endOffset;
-      ranges.set(key, Math.max(ranges.get(key) || 0, range.count));
+      bounds.add(range.startOffset);
+      bounds.add(range.endOffset);
+      all.push(range);
     }
   }
-  let covered = 0;
-  for (const count of ranges.values()) if (count > 0) covered += 1;
-  return {
-    file: entries[0].file,
-    covered,
-    total: ranges.size,
-    ranges: [...ranges.entries()].map(([key, count]) => {
-      const [startOffset, endOffset] = key.split('-').map(Number);
-      return { startOffset, endOffset, count };
-    }),
-  };
+  const points = [...bounds].sort((a, b) => a - b);
+  const merged = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const startOffset = points[i];
+    const endOffset = points[i + 1];
+    let count = 0;
+    let named = false;
+    for (const range of all) {
+      if (range.startOffset <= startOffset && range.endOffset >= endOffset) {
+        named = true;
+        count = Math.max(count, range.count);
+      }
+    }
+    if (named) merged.push({ startOffset, endOffset, count });
+  }
+  const covered = merged.filter((range) => range.count > 0).length;
+  return { file: entries[0].file, covered, total: merged.length, ranges: merged };
 }
 
 export function mergeReports(reports) {
