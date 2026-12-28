@@ -726,6 +726,35 @@
     }
   })();
 
+  /* A throw with no message: the page's catch falls back to String(err) when the
+     thing thrown has no message, which is a real thing a runner can do. The
+     engines module is replaced for the one call and put back after. */
+  (function () {
+    var engines = window.dayaEngines;
+    var realRun = engines.run;
+    var radio = document.querySelector('input[name="route"][value="deterministic"]');
+    if (radio) radio.checked = true;
+    try {
+      engines.run = function () {
+        throw "the engine gave up";
+      };
+      document.getElementById("description").value = "a 5 minute timer for tea";
+      document.getElementById("go").click();
+      var heading = document.getElementById("result-heading").textContent;
+      var notes = document.getElementById("notes").textContent;
+      report(
+        heading === "Not understood" && notes.indexOf("the engine gave up") !== -1,
+        "a throw with no message is reported by its own text",
+        heading + " / " + notes.slice(0, 80)
+      );
+    } catch (e) {
+      report(false, "a throw with no message is reported by its own text", e.message);
+    } finally {
+      engines.run = realRun;
+      document.getElementById("description").value = "";
+    }
+  })();
+
   /* Classical engine behavior (engines live only in the browser port, so
      expectations are written out here (AI-written) rather than fixture-generated). */
   function canon(value) {
@@ -1658,6 +1687,38 @@
     report(false, "chatbot prompt content", e.message);
   }
 
+  /* The page's clipboard seam itself, kept before the checks below replace it:
+     the real one is what the copy button calls, so it is driven with the
+     browser's clipboard stubbed in its place - a headless page has none to
+     write to - and has to hand the text through and give back the promise. */
+  var realCopyText = window.dayaCopyText;
+  try {
+    var handed = null;
+    var hadClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: function (t) {
+          handed = t;
+          return Promise.resolve();
+        },
+      },
+    });
+    var returned = realCopyText("copy me");
+    if (hadClipboard === undefined) {
+      delete navigator.clipboard;
+    } else {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: hadClipboard });
+    }
+    report(
+      handed === "copy me" && returned && typeof returned.then === "function",
+      "the page's copy seam hands the text to the browser clipboard and returns its promise",
+      String(handed) + " thenable=" + String(returned && typeof returned.then)
+    );
+  } catch (e) {
+    report(false, "the page's copy seam hands the text to the browser clipboard and returns its promise", e.message);
+  }
+
   /* Show-prompt button reveals the prompt as selectable text and also
      puts exactly the built prompt on the clipboard seam. */
   try {
@@ -1966,7 +2027,74 @@
           readText("recipe-out")
         );
         report(readText("classifier-status") === "", "the classifier status clears after the build", readText("classifier-status"));
-        runBrowserAiPhase();
+
+        /* An intent the classifier hears, on a description no engine can extract
+           for it: the page's own catch reports it, with the engines' reasons. */
+        var realClassify = classifier.classify;
+        classifier.classify = function () {
+          return resolvedSync({ label: "timer", score: 0.93, labels: ["timer"], scores: [0.93] });
+        };
+        document.getElementById("description").value = "banana";
+        document.getElementById("go").click();
+        var waitedForRefusal = 0;
+        (function whenRefused() {
+          if (readText("result-heading") === "Understood the intent, not the details") {
+            report(
+              readText("notes").indexOf("no extractor produced it") !== -1,
+              "an intent the engines cannot extract for is reported, with their reasons",
+              readText("notes").slice(0, 120)
+            );
+            classifier.classify = realClassify;
+
+            /* The same catch with a throw that carries no message: the page
+               falls back to String(err), which is the other half of what that
+               line can do. extractWithIntent is replaced for the one call. */
+            var realExtract = classifier.extractWithIntent;
+            classifier.extractWithIntent = function () {
+              throw "no engine could read that";
+            };
+            document.getElementById("description").value = "a 5 minute timer for tea";
+            document.getElementById("go").click();
+            var waitedForString = 0;
+            (function whenStringCaught() {
+              if (readText("notes").indexOf("no engine could read that") !== -1) {
+                report(
+                  readText("result-heading") === "Understood the intent, not the details",
+                  "a throw with no message from the extraction is reported by its own text",
+                  readText("result-heading") + " / " + readText("notes").slice(0, 90)
+                );
+                classifier.extractWithIntent = realExtract;
+                runBrowserAiPhase();
+                return;
+              }
+              waitedForString += 10;
+              if (waitedForString > 3000) {
+                classifier.extractWithIntent = realExtract;
+                report(
+                  false,
+                  "a throw with no message from the extraction is reported by its own text",
+                  readText("result-heading") + " / " + readText("notes")
+                );
+                finish();
+                return;
+              }
+              setTimeout(whenStringCaught, 10);
+            })();
+            return;
+          }
+          waitedForRefusal += 10;
+          if (waitedForRefusal > 3000) {
+            classifier.classify = realClassify;
+            report(
+              false,
+              "an intent the engines cannot extract for is reported, with their reasons",
+              readText("result-heading") + " / " + readText("notes")
+            );
+            finish();
+            return;
+          }
+          setTimeout(whenRefused, 10);
+        })();
         return;
       }
       waitedForResult += 10;

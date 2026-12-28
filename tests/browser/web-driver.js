@@ -245,6 +245,35 @@
           } finally {
             window.localStorage.setItem = realSet;
           }
+
+          /* An unarchive button in a box that has no state yet: the markup can
+             arrive before the script has initialised it, and the handler has to
+             answer with nothing rather than throw on the missing state. */
+          var bare = document.createElement("div");
+          bare.className = "daya-todo";
+          var bareUn = document.createElement("button");
+          bareUn.className = "daya-todo-unarchive";
+          bare.appendChild(bareUn);
+          document.body.appendChild(bare);
+          try {
+            bareUn.click();
+            ok("an unarchive in a box with no state answers with nothing", true);
+          } finally {
+            bare.remove();
+          }
+
+          /* A stored list that will not parse: the read throws, the catch falls
+             through to the items on the page, and the box still works. */
+          var key = box.getAttribute("data-storage-key");
+          var before = box.querySelectorAll(".daya-todo-items li").length;
+          window.localStorage.setItem(key, "{not json");
+          window.dayaTodoInit(box);
+          var after = box.querySelectorAll(".daya-todo-items li").length;
+          ok(
+            "a stored list that will not parse falls back to the items on the page",
+            after === before && box._dayaTodo && Array.isArray(box._dayaTodo.items),
+            before + " -> " + after + " state=" + JSON.stringify(box._dayaTodo && box._dayaTodo.items.length)
+          );
         } catch (e) { out.push("FAIL exception " + e.message); }
         finish();
       }, 1200);
