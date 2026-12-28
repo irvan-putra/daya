@@ -327,6 +327,97 @@
     report(false, "over-long list", "threw: " + err.message);
   }
 
+  /* The classifier's intent route, model-free: given what it heard, it tries
+     each engine and either returns the one that produced that kind of section
+     or refuses with every extractor's outcome named. */
+  try {
+    var runner = function (eng, text) { return window.dayaEngines.run(eng, text); };
+    var matched = window.dayaClassifier.extractWithIntent("timer", "a 5 minute timer for tea", runner);
+    report(
+      matched && matched.engine && matched.recipe.sections[0].type === "timer" && matched.recipe.sections[0].seconds === 300,
+      "an intent that an engine can produce returns that engine and its recipe",
+      JSON.stringify(matched && { engine: matched.engine, sections: matched.recipe.sections })
+    );
+    var mismatched = null;
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "a counter for x", runner);
+    } catch (err) {
+      mismatched = err.message;
+    }
+    report(
+      mismatched !== null && mismatched.indexOf("no extractor produced it") !== -1 &&
+        mismatched.indexOf("rules produced counter") !== -1 &&
+        mismatched.indexOf("template produced counter") !== -1,
+      "an intent nothing produces is refused with every extractor's outcome named",
+      String(mismatched)
+    );
+    // When every engine refuses the sentence, the classifier's refusal names
+    // each engine's own reason rather than only saying nothing matched.
+    var allRefused = null;
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "   ", runner);
+    } catch (err) {
+      allRefused = err.message;
+    }
+    report(
+      allRefused !== null && allRefused.indexOf("rules: the description is empty") !== -1 &&
+        allRefused.indexOf("grammar: no recognizable sections") !== -1,
+      "when every extractor refuses, the refusal names each one's reason",
+      String(allRefused)
+    );
+    var unsupported = null;
+    try {
+      window.dayaClassifier.extractWithIntent("quiz", "a quiz about capitals", runner);
+    } catch (err) {
+      unsupported = err.message;
+    }
+    report(
+      unsupported !== null && unsupported.indexOf("can only extract") !== -1,
+      "an intent this route cannot extract says so and builds no recipe",
+      String(unsupported)
+    );
+  } catch (err) {
+    report(false, "classifier intent", "threw: " + err.message);
+  }
+
+  /* The template engine's own defaults and its accent: a timer with no
+     duration takes five minutes and says so, and an accent named in the
+     sentence reaches the theme through this engine as it does through the
+     others. */
+  try {
+    var timer = window.dayaEngines.run("template", "a timer for x minutes");
+    var section = timer.recipe.sections[0];
+    report(
+      section.type === "timer" && section.seconds === 300,
+      "a template timer with no duration takes five minutes",
+      JSON.stringify(section)
+    );
+    report(
+      (timer.notes || []).some(function (n) { return n.indexOf("used 5 minutes") !== -1; }),
+      "the template engine records the duration it chose",
+      JSON.stringify(timer.notes)
+    );
+    var teal = window.dayaEngines.run("template", "a counter for x, teal");
+    report(
+      teal.recipe.theme && teal.recipe.theme.accent === "teal",
+      "an accent named in the sentence reaches the theme through the template engine",
+      JSON.stringify(teal.recipe.theme)
+    );
+    var notMatched = null;
+    try {
+      window.dayaEngines.run("template", "a text");
+    } catch (err) {
+      notMatched = err.message;
+    }
+    report(
+      notMatched !== null && notMatched.indexOf("template engine could not match") !== -1,
+      "a sentence the template engine cannot match is refused by name",
+      String(notMatched)
+    );
+  } catch (err) {
+    report(false, "template defaults", "threw: " + err.message);
+  }
+
   /* The same caps through the engines, which is the path the compose box
      actually takes: the item is truncated there too, and only the rules
      engine also records the note. */
