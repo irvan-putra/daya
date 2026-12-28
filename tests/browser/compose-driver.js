@@ -393,6 +393,18 @@
       "the bayes engine reads a todo with items as a todo",
       JSON.stringify(sections(bayesTodo))
     );
+    var bayesBareTodo = engines.run("bayes", "a todo list");
+    report(
+      bayesBareTodo.recipe.sections[0].type === "todo" && bayesBareTodo.recipe.sections[0].heading === "Todo list",
+      "the bayes engine reads a todo with no item phrase as a todo with no items",
+      JSON.stringify(bayesBareTodo.recipe.sections[0])
+    );
+    var bayesCounter = engines.run("bayes", "a counter for pages");
+    report(
+      bayesCounter.recipe.sections[0].type === "counter" && bayesCounter.recipe.sections[0].label === "pages",
+      "the bayes engine reads a counter and keeps its label",
+      JSON.stringify(bayesCounter.recipe.sections[0])
+    );
     var bayesLongList = engines.run("bayes", "a list: apples, pears, plums, figs, dates, limes");
     report(
       bayesLongList.recipe.sections[0].type === "list" &&
