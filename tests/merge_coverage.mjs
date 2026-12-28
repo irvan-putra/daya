@@ -244,11 +244,27 @@ export function mergeFile(entries, readFile = defaultReader) {
    counting it. */
 const DECLARED_PAGES = new Set(['compose', 'web', 'view', 'preload']);
 
+/* Test scaffolding: the mocks and drivers a pass loads to reach a state, and the
+   seeders it writes. The harness leaves them out by name, so a report that names
+   one means the filter stopped matching - a renamed stub, or a driver copied to a
+   path that no longer ends the way the filter expects. That is the same fault as
+   a credited range outliving its code, and it fails here rather than inflating
+   the figure quietly. */
+const SCAFFOLDING = /-(?:seeder|mock|driver)\.js$/;
+
 export function mergeReports(reports, readFile = defaultReader) {
   const byPath = new Map();
   for (const report of reports) {
     for (const entry of report.files || []) {
       if (!entry.file) throw new Error('a report entry names no file');
+      if (SCAFFOLDING.test(entry.file)) {
+        throw new Error(
+          `a report counts scaffolding: ${entry.file}. The harness leaves mocks, drivers and ` +
+            'seeders out of the figure by name, so this report says that filter stopped matching - ' +
+            'the file was renamed, or a driver was copied to a path the filter does not expect. ' +
+            'Rename it back, or change the filter, but do not merge it.'
+        );
+      }
       const page = /^([^:/]+):\/harness\.html$/.exec(entry.file);
       if (page && !DECLARED_PAGES.has(page[1])) {
         throw new Error(

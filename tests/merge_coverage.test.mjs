@@ -135,6 +135,19 @@ check('a module-scope branch is a gap the rule cannot close', () => {
   assert.equal(merged.files[0].covered, 1, 'the root is entered; that says nothing about the branch');
 });
 
+check('a report that counts a driver or a mock is refused, not merged', () => {
+  for (const file of ['/compose-driver.js', 'compose:/languagemodel-mock.js', '/fixtures-seeder.js']) {
+    const a = report([{ file, covered: 1, total: 1, ranges: ranges([[0, 10, 1]]) }]);
+    assert.throws(
+      () => mergeReports([a]),
+      /a report counts scaffolding/,
+      `${file} is scaffolding and has to be refused rather than merged`
+    );
+  }
+  const page = report([{ file: 'compose:/harness.html', covered: 1, total: 1, ranges: ranges([[0, 10, 1]]) }]);
+  assert.equal(mergeReports([page]).files.length, 1, 'the page itself is still merged');
+});
+
 check('a report with counts only is refused, not merged', () => {
   const countsOnly = report([{ file: '/harness.html', covered: 1, total: 1 }]);
   assert.throws(() => mergeReports([countsOnly]), /keeps counts only/);
