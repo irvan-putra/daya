@@ -186,8 +186,7 @@ tooling. The pages daya generates from recipes stay self-contained and offline.<
       li.textContent = note;
       els.notes.appendChild(li);
     });
-    els.recipeOut.textContent =
-      typeof recipe === "string" ? recipe : (recipe ? JSON.stringify(recipe, null, 2) : "");
+    els.recipeOut.textContent = recipe ? JSON.stringify(recipe, null, 2) : "";
     els.resultCard.hidden = false;
     lastRecipe = recipe;
   }
