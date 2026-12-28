@@ -476,6 +476,27 @@
       "the grammar engine reads a todo with no items as an empty todo",
       JSON.stringify(grammarTodo.recipe.sections[0].items)
     );
+    /* A sentence that is only the name, or only the description: the splitter
+       keeps newline- and semicolon-separated sentences apart, so one of them can
+       be nothing but the name and the rest of the description follows it. */
+    var nameSentence = engines.run("rules", 'called "Errands"\na 5 minute timer');
+    report(
+      nameSentence.recipe.title === "Errands" && nameSentence.recipe.sections[0].type === "timer",
+      "a name on its own line names the recipe and the line after it still becomes a section",
+      JSON.stringify({ title: nameSentence.recipe.title, sections: nameSentence.recipe.sections.map(function (x) { return x.type; }) })
+    );
+    var descSentence = engines.run("rules", "described as neat\na 5 minute timer");
+    report(
+      descSentence.recipe.description === "neat",
+      "a description on its own line sets the description and the line after it still becomes a section",
+      JSON.stringify(descSentence.recipe.description)
+    );
+    var semiName = engines.run("rules", 'called "Errands"; a 5 minute timer');
+    report(
+      semiName.recipe.title === "Errands" && semiName.recipe.sections[0].type === "timer",
+      "a semicolon ends the name the same way a full stop does",
+      JSON.stringify(semiName.recipe.title)
+    );
     var substituted = engines.run("template", "a 5 minute timor for tea");
     report(
       substituted.recipe.sections[0].label === "Tea" && substituted.recipe.sections[0].seconds === 300,
