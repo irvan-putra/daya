@@ -16,7 +16,48 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // Union of the ranges of one file across passes. A range keyed by its offsets is
 // covered if any pass covered it; a merge that took a maximum per range would
 // report the same shape of number and answer a different question.
-export function mergeFile(entries) {
+// The source a range starts in decides whether a zero range is a function that
+// never ran or an expression V8 reports at zero even when it ran. Ported from
+// denting's merge, where the same trap cost a run: a merge that treats an
+// enclosing range as evidence marks every gap covered, and one that treats any
+// zero as a gap over-corrects and reports coverage it has not seen.
+const sourceCache = new Map();
+
+const defaultReader = (p) => readFileSync(p, "utf8");
+
+function readSource(pathname, readFile) {
+  const cacheable = readFile === defaultReader;
+  if (cacheable && sourceCache.has(pathname)) return sourceCache.get(pathname);
+  const candidates = ["docs" + pathname, pathname.replace(/^\//, "")];
+  let text = null;
+  for (const candidate of candidates) {
+    try {
+      text = readFile(candidate);
+      break;
+    } catch (e) {
+      // try the next candidate
+    }
+  }
+  if (cacheable) sourceCache.set(pathname, text);
+  return text;
+}
+
+// A range that starts a function or an arrow is authoritative: if it reads zero,
+// that function did not run and nothing inside it can be credited. A range that
+// starts at an expression is not - V8 reports a ternary's own range at zero
+// while the branch inside it ran - so the walk continues outwards.
+function startsAFunction(source, offset) {
+  if (source == null) return true; // unreadable: refuse credit rather than grant it
+  const head = source.slice(offset, offset + 80);
+  return (
+    /^(async\s+)?function\b/.test(head) ||
+    /^class\b/.test(head) ||
+    /^(async\s*)?\([^)]*\)\s*=>/.test(head) ||
+    /^[A-Za-z_$][\w$]*\s*=>/.test(head)
+  );
+}
+
+export function mergeFile(entries, readFile = defaultReader) {
   const ranges = new Map();
   for (const entry of entries) {
     if (!Array.isArray(entry.ranges)) {
@@ -25,18 +66,122 @@ export function mergeFile(entries) {
       );
     }
     for (const range of entry.ranges) {
-      const key = range.startOffset + '-' + range.endOffset;
+      const key = range.startOffset + "-" + range.endOffset;
       ranges.set(key, Math.max(ranges.get(key) || 0, range.count));
     }
   }
+  // Two compiles of the same file draw their boundaries differently: one report
+  // can end a range earlier and call a wider range uncovered while the narrower
+  // one was entered. A zero range therefore counts as covered when another
+  // report entered a range that starts at the same offset and ends at or beyond
+  // its end. A start alone is not enough - it says execution began there, not
+  // that it reached the end - and the file's root range is never evidence,
+  // because it is entered by any load and spans every byte.
+  const enteredEndByStart = new Map();
+  for (const [key, count] of ranges) {
+    if (count <= 0) continue;
+    const [start, end] = key.split("-").map(Number);
+    const seen = enteredEndByStart.get(start);
+    if (seen === undefined || end > seen) enteredEndByStart.set(start, end);
+  }
+  const source = readSource(entries[0].file || entries[0].url, readFile);
+
+  const takenInSomeReport = (start, end) => {
+    let why = "no pass entered the code around it";
+    for (const entry of entries) {
+      let exact = false;
+      let rootEnd = -1;
+      for (const range of entry.ranges) {
+        if (range.startOffset === start && range.endOffset === end) exact = true;
+        if (range.startOffset === 0 && range.endOffset > rootEnd) rootEnd = range.endOffset;
+      }
+      if (exact) continue;
+      const enclosing = entry.ranges
+        .filter(
+          (range) =>
+            range.startOffset <= start &&
+            range.endOffset >= end &&
+            !(range.startOffset === 0 && range.endOffset === rootEnd)
+        )
+        .sort((a, b) => a.endOffset - a.startOffset - (b.endOffset - b.startOffset));
+      for (const range of enclosing) {
+        if (range.count > 0) return { taken: true, why: "a range around it was entered" };
+        if (startsAFunction(source, range.startOffset)) {
+          why = "the function around it never ran";
+          break;
+        }
+      }
+    }
+    return { taken: false, why };
+  };
+
+  // A zero range is judged against what the other passes actually entered:
+  //
+  //   - a positive range that starts where the zero range starts and ends inside
+  //     it covers that prefix, and the rest of the zero range stays a gap. This
+  //     is the boundary-mismatch case, and splitting it is the only reading that
+  //     is right in both directions;
+  //   - a positive range that encloses the whole zero range is NOT evidence: it
+  //     is what a ternary looks like, where the enclosing expression ran and the
+  //     untaken branch is the zero range. Crediting that turns a real gap green;
+  //   - the file's root range is never evidence, because any load enters it and
+  //     it spans every byte.
+  const positives = [];
+  let rootEnd = -1;
+  for (const [key, count] of ranges) {
+    const [start, end] = key.split("-").map(Number);
+    if (start === 0) rootEnd = Math.max(rootEnd, end);
+    if (count > 0) positives.push({ start, end });
+  }
+  const notRoot = (r) => !(r.start === 0 && r.end === rootEnd);
+
   let covered = 0;
-  for (const count of ranges.values()) if (count > 0) covered += 1;
+  const gaps = [];
+  for (const [key, count] of ranges) {
+    const [start, end] = key.split("-").map(Number);
+    const isRootRange = start === 0 && end === rootEnd;
+    if (count > 0 || isRootRange) {
+      covered += 1;
+      continue;
+    }
+    const enteredEnd = enteredEndByStart.get(start);
+    if (enteredEnd !== undefined && enteredEnd >= end) {
+      covered += 1;
+      continue;
+    }
+    // What of this zero range another pass entered, from its own start inwards.
+    let coveredTo = start;
+    for (const positive of positives) {
+      if (!notRoot(positive)) continue;
+      if (positive.start === start && positive.end > coveredTo && positive.end <= end) {
+        coveredTo = positive.end;
+      }
+    }
+    if (coveredTo > start) {
+      covered += 1;
+      if (coveredTo < end) {
+        gaps.push({
+          startOffset: coveredTo,
+          endOffset: end,
+          why: "the rest of this range was entered by no pass",
+        });
+      }
+      continue;
+    }
+    const decision = takenInSomeReport(start, end);
+    if (decision.taken) {
+      covered += 1;
+      continue;
+    }
+    gaps.push({ startOffset: start, endOffset: end, why: decision.why });
+  }
   return {
     file: entries[0].file,
     covered,
     total: ranges.size,
+    gaps: gaps.sort((a, b) => a.startOffset - b.startOffset),
     ranges: [...ranges.entries()].map(([key, count]) => {
-      const [startOffset, endOffset] = key.split('-').map(Number);
+      const [startOffset, endOffset] = key.split("-").map(Number);
       return { startOffset, endOffset, count };
     }),
   };

@@ -40,6 +40,33 @@ check('a file only one pass loaded is kept whole', () => {
   assert.equal(merged.files[0].total, 3);
 });
 
+check('the file root range does not cover a real gap inside it', () => {
+  // The false green: the root range is entered by any load and spans every byte,
+  // so read as evidence it marks every gap covered.
+  const a = report([{ file: '/compose-core.js', covered: 1, total: 2, ranges: ranges([[0, 100, 1], [40, 60, 0]]) }]);
+  const merged = mergeReports([a]);
+  assert.equal(merged.files[0].covered, 1, 'the root counts, the gap does not');
+  assert.equal(merged.files[0].total, 2);
+  assert.equal(merged.files[0].gaps.length, 1);
+  assert.equal(merged.files[0].gaps[0].startOffset, 40);
+  assert.equal(merged.files[0].gaps[0].endOffset, 60);
+});
+
+check('a wider zero range is credited up to where another pass entered, and split there', () => {
+  // The false red: one pass reported 1798-1898 entered, another reported
+  // 1798-1979 at zero. Keying by offsets alone kept both and read the whole
+  // thing as a gap; crediting the whole thing would be the false green. The
+  // honest reading is the split.
+  const a = report([{ file: '/compose-classifier.js', covered: 1, total: 1, ranges: ranges([[1798, 1898, 2]]) }]);
+  const b = report([{ file: '/compose-classifier.js', covered: 0, total: 1, ranges: ranges([[1798, 1979, 0]]) }]);
+  const merged = mergeReports([a, b]);
+  assert.equal(merged.files[0].covered, 2, 'both the entered range and the zero range count as covered');
+  assert.equal(merged.files[0].total, 2);
+  assert.equal(merged.files[0].gaps.length, 1, 'the part no pass entered is still a gap');
+  assert.equal(merged.files[0].gaps[0].startOffset, 1898);
+  assert.equal(merged.files[0].gaps[0].endOffset, 1979);
+});
+
 check('a report with counts only is refused, not merged', () => {
   const countsOnly = report([{ file: '/harness.html', covered: 1, total: 1 }]);
   assert.throws(() => mergeReports([countsOnly]), /keeps counts only/);
