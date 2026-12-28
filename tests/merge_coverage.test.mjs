@@ -67,6 +67,39 @@ check('a wider zero range is credited up to where another pass entered, and spli
   assert.equal(merged.files[0].gaps[0].endOffset, 1979);
 });
 
+// The source decides whether a zero range is a function that never ran or a branch inside a
+// function that did. These two cases are the ones the rule turns on, ported from denting where the
+// same trap cost a run: a branch the pass left at zero inside a function it entered is a gap with
+// its own reason, and a branch of a module-scope expression is a gap the rule cannot close at all.
+function sourceWith({ functionAt = 180, expressionAt = 200 } = {}) {
+  const chars = new Array(1000).fill(' ');
+  const put = (at, text) => {
+    for (let i = 0; i < text.length; i += 1) chars[at + i] = text[i];
+  };
+  if (functionAt != null) put(functionAt, 'function around() {');
+  if (expressionAt != null) put(expressionAt, 'window.FLAG ? ');
+  return () => chars.join('');
+}
+
+check('a branch at zero in the pass that ran its function says so', () => {
+  const a = report([{ file: '/compose-engines.js', covered: 2, total: 3, ranges: ranges([[0, 1000, 1], [180, 300, 1], [200, 260, 0]]) }]);
+  const merged = mergeReports([a], sourceWith({ functionAt: 180 }));
+  assert.equal(merged.files[0].covered, 2, 'the root and the function; the branch itself never ran');
+  assert.deepEqual(merged.files[0].gaps.map((g) => [g.startOffset, g.endOffset]), [[200, 260]]);
+  assert.ok(
+    merged.files[0].gaps[0].why.includes('the branch itself never ran'),
+    merged.files[0].gaps[0].why
+  );
+});
+
+check('a module-scope branch is a gap the rule cannot close', () => {
+  const a = report([{ file: '/compose-engines.js', covered: 1, total: 2, ranges: ranges([[0, 1000, 1], [200, 260, 0]]) }]);
+  const b = report([{ file: '/compose-engines.js', covered: 1, total: 2, ranges: ranges([[0, 1000, 1], [200, 260, 0]]) }]);
+  const merged = mergeReports([a, b], sourceWith({ functionAt: null }));
+  assert.deepEqual(merged.files[0].gaps.map((g) => [g.startOffset, g.endOffset]), [[200, 260]]);
+  assert.equal(merged.files[0].covered, 1, 'the root is entered; that says nothing about the branch');
+});
+
 check('a report with counts only is refused, not merged', () => {
   const countsOnly = report([{ file: '/harness.html', covered: 1, total: 1 }]);
   assert.throws(() => mergeReports([countsOnly]), /keeps counts only/);

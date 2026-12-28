@@ -45,6 +45,14 @@ def main(paths):
         print(f"{path}:")
         for entry in files:
             print(f"  {name_of(entry)} {entry['covered']}/{entry['total']}")
+            # The reason a range was refused, printed with the range: a figure without it says a
+            # branch is missing and not whether a pass never reached the code or reached it and
+            # left the branch untaken, and those two want different work.
+            for gap in entry.get("gaps") or []:
+                print(
+                    f"    GAP at {gap['startOffset']}-{gap['endOffset']}: "
+                    f"{gap.get('why') or 'the merge recorded no reason'}"
+                )
             if entry["covered"] != entry["total"]:
                 failures += 1
 
