@@ -141,6 +141,13 @@ export function mergeFile(entries, readFile = defaultReader) {
   //     it covers that prefix, and the rest of the zero range stays a gap. This
   //     is the boundary-mismatch case, and splitting it is the only reading that
   //     is right in both directions;
+  //   - a positive range that starts inside the zero range and ends at or past
+  //     its end covers that suffix, and the part before it stays a gap. A pass
+  //     that entered a function partway through and reported the rest is exactly
+  //     this shape, and dropping it reports a gap where another pass has the
+  //     span covered - the same class of wrong number as a guard that agrees
+  //     with anything. With both shapes present, the pieces between them are the
+  //     gaps;
   //   - a positive range that encloses the whole zero range is NOT evidence: it
   //     is what a ternary looks like, where the enclosing expression ran and the
   //     untaken branch is the zero range. Crediting that turns a real gap green;
@@ -169,21 +176,42 @@ export function mergeFile(entries, readFile = defaultReader) {
       covered += 1;
       continue;
     }
-    // What of this zero range another pass entered, from its own start inwards.
+    // What of this zero range another pass entered: a prefix from its own start,
+    // and any span a pass reported inside it. Both are evidence about the range
+    // and neither is evidence about the whole of it, so the range is credited and
+    // the pieces nobody entered are the gaps.
     let coveredTo = start;
+    const entered = [];
     for (const positive of positives) {
       if (!notRoot(positive)) continue;
       if (positive.start === start && positive.end > coveredTo && positive.end <= end) {
         coveredTo = positive.end;
+      } else if (positive.start > start && positive.start < end && positive.end >= end) {
+        entered.push([positive.start, Math.min(positive.end, end)]);
+      } else if (positive.start > start && positive.end < end) {
+        entered.push([positive.start, positive.end]);
       }
     }
-    if (coveredTo > start) {
+    if (coveredTo > start || entered.length) {
       covered += 1;
-      if (coveredTo < end) {
+      const pieces = (coveredTo > start ? [[start, coveredTo]] : []).concat(entered)
+        .sort((a, b) => a[0] - b[0]);
+      let cursor = start;
+      for (const [from, to] of pieces) {
+        if (from > cursor) {
+          gaps.push({
+            startOffset: cursor,
+            endOffset: from,
+            why: "no pass entered this part of the range",
+          });
+        }
+        cursor = Math.max(cursor, to);
+      }
+      if (cursor < end) {
         gaps.push({
-          startOffset: coveredTo,
+          startOffset: cursor,
           endOffset: end,
-          why: "the rest of this range was entered by no pass",
+          why: "no pass entered this part of the range",
         });
       }
       continue;

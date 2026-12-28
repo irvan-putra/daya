@@ -67,6 +67,29 @@ check('a wider zero range is credited up to where another pass entered, and spli
   assert.equal(merged.files[0].gaps[0].endOffset, 1979);
 });
 
+check('a span another pass entered inside a zero range is credited, not reported as a gap', () => {
+  // The false red this rule had: one pass reported 1798-1898 entered, a second
+  // reported 1798-1979 at zero, and a third reported exactly 1898-1979 entered.
+  // The rule credited only ranges that start where the zero range starts, so the
+  // suffix a pass had covered was reported as a gap - a number wrong in the
+  // direction that hides work already done.
+  const a = report([{ file: '/compose-classifier.js', covered: 1, total: 1, ranges: ranges([[1798, 1898, 2]]) }]);
+  const b = report([{ file: '/compose-classifier.js', covered: 0, total: 1, ranges: ranges([[1798, 1979, 0]]) }]);
+  const c = report([{ file: '/compose-classifier.js', covered: 1, total: 1, ranges: ranges([[1898, 1979, 4]]) }]);
+  const merged = mergeReports([a, b, c]);
+  assert.equal(merged.files[0].gaps.length, 0, 'the prefix and the suffix together leave no gap');
+  assert.equal(merged.files[0].covered, 3);
+});
+
+check('a piece between an entered prefix and an entered suffix is still a gap', () => {
+  const a = report([{ file: '/compose-classifier.js', covered: 2, total: 2, ranges: ranges([[1798, 1850, 2], [1950, 1979, 3]]) }]);
+  const b = report([{ file: '/compose-classifier.js', covered: 0, total: 1, ranges: ranges([[1798, 1979, 0]]) }]);
+  const merged = mergeReports([a, b]);
+  assert.equal(merged.files[0].gaps.length, 1, 'the middle nobody entered is the gap');
+  assert.equal(merged.files[0].gaps[0].startOffset, 1850);
+  assert.equal(merged.files[0].gaps[0].endOffset, 1950);
+});
+
 // The source decides whether a zero range is a function that never ran or a branch inside a
 // function that did. These two cases are the ones the rule turns on, ported from denting where the
 // same trap cost a run: a branch the pass left at zero inside a function it entered is a gap with

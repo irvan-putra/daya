@@ -1,0 +1,121 @@
+{
+ "files": [
+  {
+   "file": "view:/harness.html",
+   "covered": 22,
+   "total": 22,
+   "ranges": [
+    {
+     "startOffset": 0,
+     "endOffset": 2384,
+     "count": 1
+    },
+    {
+     "startOffset": 16,
+     "endOffset": 2379,
+     "count": 1
+    },
+    {
+     "startOffset": 299,
+     "endOffset": 1924,
+     "count": 11
+    },
+    {
+     "startOffset": 410,
+     "endOffset": 620,
+     "count": 5
+    },
+    {
+     "startOffset": 514,
+     "endOffset": 574,
+     "count": 4
+    },
+    {
+     "startOffset": 549,
+     "endOffset": 568,
+     "count": 3
+    },
+    {
+     "startOffset": 569,
+     "endOffset": 573,
+     "count": 1
+    },
+    {
+     "startOffset": 585,
+     "endOffset": 599,
+     "count": 1
+    },
+    {
+     "startOffset": 620,
+     "endOffset": 1824,
+     "count": 6
+    },
+    {
+     "startOffset": 1824,
+     "endOffset": 1920,
+     "count": 1
+    },
+    {
+     "startOffset": 691,
+     "endOffset": 1800,
+     "count": 18
+    },
+    {
+     "startOffset": 730,
+     "endOffset": 755,
+     "count": 7
+    },
+    {
+     "startOffset": 755,
+     "endOffset": 1338,
+     "count": 11
+    },
+    {
+     "startOffset": 1338,
+     "endOffset": 1510,
+     "count": 3
+    },
+    {
+     "startOffset": 1510,
+     "endOffset": 1531,
+     "count": 11
+    },
+    {
+     "startOffset": 1531,
+     "endOffset": 1707,
+     "count": 3
+    },
+    {
+     "startOffset": 1707,
+     "endOffset": 1799,
+     "count": 11
+    },
+    {
+     "startOffset": 1963,
+     "endOffset": 2135,
+     "count": 3
+    },
+    {
+     "startOffset": 2058,
+     "endOffset": 2079,
+     "count": 2
+    },
+    {
+     "startOffset": 2079,
+     "endOffset": 2134,
+     "count": 1
+    },
+    {
+     "startOffset": 2173,
+     "endOffset": 2339,
+     "count": 2
+    },
+    {
+     "startOffset": 2270,
+     "endOffset": 2338,
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
