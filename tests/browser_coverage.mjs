@@ -34,7 +34,7 @@ function pathname(url, workdir) {
   return new URL(url).pathname;
 }
 
-function printCoverage(name, scripts, workdir) {
+function printCoverage(name, scripts, workdir, pageKey = null) {
   /* Every range is kept, not only the counts. Three passes measure one page -
      the compose pass, the classifier pass, the browser-AI and in-page passes -
      and a report that holds only counts cannot be unioned with another pass's;
@@ -50,7 +50,11 @@ function printCoverage(name, scripts, workdir) {
        pages into one - there the pass is part of the key. */
     const script = pathname(entry.url, workdir);
     if (/\/harness\.html$/.test(script) && SUPPLEMENT_PASSES.has(name)) continue;
-    const file = /\/harness\.html$/.test(script) ? name + ':' + script : script;
+    /* A pass that measures the same page in another state names the page it
+       belongs to, so its ranges merge with the pass that drives the page's
+       journeys instead of opening a second entry no pass can cover. */
+    const page = pageKey || name;
+    const file = /\/harness\.html$/.test(script) ? page + ':' + script : script;
     const ranges = totals.get(file) || new Map();
     for (const fn of entry.functions) {
       for (const range of fn.ranges) {
@@ -87,7 +91,7 @@ function printCoverage(name, scripts, workdir) {
 // Runs the harness and returns the exit code the caller should exit with:
 // 0 when the page reported every check passing, 1 when it reported a failure,
 // 2 when the page never reported (a harness or browser problem, not a check).
-export async function runHarness({ name, harnessPath, workdir, budgetMs = 9000, intercept = null }) {
+export async function runHarness({ name, pageKey = null, harnessPath, workdir, budgetMs = 9000, intercept = null }) {
   let report = null;
   let result;
   try {
@@ -129,6 +133,6 @@ export async function runHarness({ name, harnessPath, workdir, budgetMs = 9000, 
   }
 
   console.log(report);
-  printCoverage(name, result.scripts, workdir);
+  printCoverage(name, result.scripts, workdir, pageKey);
   return report.includes('DAYA-TEST ALL PASS') ? 0 : 1;
 }
