@@ -2,8 +2,8 @@
  "files": [
   {
    "file": "web:/harness.html",
-   "covered": 50,
-   "total": 61,
+   "covered": 69,
+   "total": 71,
    "ranges": [
     {
      "startOffset": 0,
@@ -13,12 +13,17 @@
     {
      "startOffset": 50,
      "endOffset": 4202,
-     "count": 21
+     "count": 28
     },
     {
      "startOffset": 125,
      "endOffset": 142,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 142,
+     "endOffset": 194,
+     "count": 27
     },
     {
      "startOffset": 194,
@@ -28,7 +33,7 @@
     {
      "startOffset": 346,
      "endOffset": 393,
-     "count": 17
+     "count": 23
     },
     {
      "startOffset": 393,
@@ -43,12 +48,12 @@
     {
      "startOffset": 1158,
      "endOffset": 1208,
-     "count": 15
+     "count": 21
     },
     {
      "startOffset": 1208,
      "endOffset": 2286,
-     "count": 4
+     "count": 5
     },
     {
      "startOffset": 1394,
@@ -58,77 +63,107 @@
     {
      "startOffset": 1518,
      "endOffset": 1550,
-     "count": 3
+     "count": 4
     },
     {
      "startOffset": 1550,
      "endOffset": 1627,
-     "count": 2
+     "count": 3
     },
     {
      "startOffset": 1627,
      "endOffset": 2286,
-     "count": 3
+     "count": 4
     },
     {
      "startOffset": 2286,
      "endOffset": 2338,
-     "count": 11
+     "count": 16
     },
     {
      "startOffset": 2338,
      "endOffset": 2834,
+     "count": 2
+    },
+    {
+     "startOffset": 2679,
+     "endOffset": 2684,
      "count": 1
     },
     {
      "startOffset": 2685,
      "endOffset": 2689,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 2713,
+     "endOffset": 2718,
+     "count": 1
     },
     {
      "startOffset": 2719,
      "endOffset": 2723,
-     "count": 0
+     "count": 1
     },
     {
      "startOffset": 2834,
      "endOffset": 2890,
-     "count": 10
+     "count": 14
     },
     {
      "startOffset": 2890,
      "endOffset": 2940,
-     "count": 8
+     "count": 9
     },
     {
      "startOffset": 2945,
      "endOffset": 3508,
-     "count": 4
+     "count": 7
     },
     {
      "startOffset": 3039,
      "endOffset": 3060,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 3060,
+     "endOffset": 3213,
+     "count": 6
     },
     {
      "startOffset": 3213,
      "endOffset": 3234,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 3234,
+     "endOffset": 3287,
+     "count": 5
     },
     {
      "startOffset": 3287,
+     "endOffset": 3352,
+     "count": 3
+    },
+    {
+     "startOffset": 3352,
      "endOffset": 3426,
      "count": 2
     },
     {
+     "startOffset": 3426,
+     "endOffset": 3508,
+     "count": 5
+    },
+    {
      "startOffset": 3508,
      "endOffset": 3563,
-     "count": 6
+     "count": 7
     },
     {
      "startOffset": 3563,
      "endOffset": 4200,
-     "count": 4
+     "count": 5
     },
     {
      "startOffset": 3657,
@@ -138,7 +173,12 @@
     {
      "startOffset": 3840,
      "endOffset": 3861,
-     "count": 0
+     "count": 1
+    },
+    {
+     "startOffset": 3861,
+     "endOffset": 3908,
+     "count": 4
     },
     {
      "startOffset": 3908,
@@ -158,17 +198,27 @@
     {
      "startOffset": 1729,
      "endOffset": 2211,
+     "count": 9
+    },
+    {
+     "startOffset": 1873,
+     "endOffset": 1878,
      "count": 7
     },
     {
      "startOffset": 1879,
      "endOffset": 1883,
-     "count": 0
+     "count": 2
+    },
+    {
+     "startOffset": 1905,
+     "endOffset": 1910,
+     "count": 7
     },
     {
      "startOffset": 1911,
      "endOffset": 1915,
-     "count": 0
+     "count": 2
     },
     {
      "startOffset": 1943,
@@ -178,7 +228,7 @@
     {
      "startOffset": 2173,
      "endOffset": 2210,
-     "count": 6
+     "count": 8
     },
     {
      "startOffset": 4232,
@@ -238,42 +288,42 @@
     {
      "startOffset": 5383,
      "endOffset": 5632,
-     "count": 8
+     "count": 9
     },
     {
      "startOffset": 5543,
      "endOffset": 5630,
-     "count": 0
+     "count": 1
     },
     {
      "startOffset": 5634,
      "endOffset": 6278,
-     "count": 218
+     "count": 220
     },
     {
      "startOffset": 5722,
      "endOffset": 5759,
-     "count": 4
+     "count": 5
     },
     {
      "startOffset": 6013,
      "endOffset": 6021,
-     "count": 4
+     "count": 5
     },
     {
      "startOffset": 6022,
      "endOffset": 6030,
-     "count": 214
+     "count": 215
     },
     {
      "startOffset": 6280,
      "endOffset": 7237,
-     "count": 11
+     "count": 12
     },
     {
      "startOffset": 6417,
      "endOffset": 6495,
-     "count": 218
+     "count": 220
     },
     {
      "startOffset": 6625,

@@ -6,6 +6,10 @@
 //   "junk" - the model loads, its progress callback reports a value with no
 //   total, and every chat reply is text with no JSON in it, so the page retries
 //   to its limit and says it could not produce a valid recipe.
+//   "invalid" - the model loads and every reply is JSON the recipe schema
+//   refuses, so the page keeps the validator's own errors and retries with them.
+//   "reject-chat" - the model loads and its chat call rejects outright, so the
+//   page's own catch has to report the failure and its reason.
 //
 // Like the answering stub, it refuses anything other than the calls the page
 // makes, so a page that changes its load options or chat call fails this pass
@@ -46,6 +50,12 @@ export class Wllama {
       throw new Error("the stub expects messages");
     }
     count("chats");
+    if (mode() === "reject-chat") {
+      return Promise.reject(new Error("the model went away"));
+    }
+    if (mode() === "invalid") {
+      return Promise.resolve({ choices: [{ message: { content: '{"title": ""}' } }] });
+    }
     return Promise.resolve({ choices: [{ message: { content: "no json in this reply" } }] });
   }
 }

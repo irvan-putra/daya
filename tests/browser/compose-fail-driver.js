@@ -116,7 +116,60 @@
               !err5 && readText("notes").indexOf("Tried 3 times") !== -1,
               err5 ? err5.message : readText("result-heading") + " / " + readText("notes")
             );
-            finish();
+
+            // 5. A model whose replies are JSON the recipe schema refuses: the
+            // page keeps the validator's errors, retries with them, and names
+            // them in the message it ends on. The junk reply above would satisfy
+            // a check that only looked for "could not produce a valid recipe",
+            // so this one requires the schema's own words and not the no-JSON
+            // reason.
+            window.__wllamaFailMode = "invalid";
+            document.getElementById("load-model").disabled = false;
+            document.getElementById("load-model").hidden = false;
+            document.getElementById("load-model").click();
+            waitFor(function () {
+              return readText("wasm-status").indexOf("Model loaded") === 0;
+            }, function (err6) {
+              document.getElementById("go").click();
+              // The heading this run ends on is the one the junk reply already
+              // left there, so the wait is on the notes carrying the schema's
+              // own error: that text only appears once the validator's errors
+              // have been kept and retried with.
+              waitFor(function () {
+                return readText("notes").indexOf("title:") !== -1;
+              }, function (err7) {
+                ok(
+                  "a model whose replies the schema refuses reports the validator's own errors",
+                  !err7 && readText("notes").indexOf("title:") !== -1 &&
+                    readText("notes").indexOf("no JSON object") === -1,
+                  err7 ? err7.message : readText("result-heading") + " / " + readText("notes")
+                );
+
+                // 6. A model whose chat call rejects outright: the page's own
+                // catch reports the in-page model failure with its reason,
+                // rather than leaving the status line saying it is generating.
+                window.__wllamaFailMode = "reject-chat";
+                document.getElementById("load-model").disabled = false;
+                document.getElementById("load-model").hidden = false;
+                document.getElementById("load-model").click();
+                waitFor(function () {
+                  return readText("wasm-status").indexOf("Model loaded") === 0;
+                }, function (err8) {
+                  document.getElementById("go").click();
+                  waitFor(function () {
+                    return readText("result-heading") === "In-page model failed";
+                  }, function (err9) {
+                    ok(
+                      "a model whose chat call rejects is reported as an in-page model failure",
+                      !err9 && readText("result-heading") === "In-page model failed" &&
+                        readText("notes").indexOf("the model went away") !== -1,
+                      err9 ? err9.message : readText("result-heading") + " / " + readText("notes")
+                    );
+                    finish();
+                  });
+                });
+              });
+            });
           });
         });
       });
