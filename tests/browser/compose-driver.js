@@ -485,6 +485,39 @@
     /* The template engine's other shapes: a single-word todo head with nothing
        after it, a list with no colon, and a todo head with the item phrase but no
        colon either. */
+    /* The rest of the template engine's fixed shapes, and the same phrases
+       without the colon: a bare counter, a pomodoro, a todo whose items follow
+       the head with no colon, and a text whose body follows the head the same way. */
+    var bareCounter = engines.run("template", "counter");
+    report(
+      bareCounter.recipe.sections[0].type === "counter" && bareCounter.recipe.sections[0].label === "Count",
+      "a bare counter is a counter with a default label",
+      JSON.stringify(bareCounter.recipe.sections[0])
+    );
+    var pomodoro = engines.run("template", "pomodoro");
+    report(
+      pomodoro.recipe.sections[0].seconds === 1500 && pomodoro.recipe.sections[0].label === "Focus",
+      "a pomodoro is a twenty-five minute timer labelled Focus",
+      JSON.stringify(pomodoro.recipe.sections[0])
+    );
+    var todoItemsNoColon = engines.run("template", "todo with items milk");
+    report(
+      JSON.stringify(todoItemsNoColon.recipe.sections[0].items) === JSON.stringify(["milk"]),
+      "a todo whose items follow the head with no colon still reads them",
+      JSON.stringify(todoItemsNoColon.recipe.sections[0].items)
+    );
+    var textNoColon = engines.run("template", "text hello there");
+    report(
+      textNoColon.recipe.sections[0].type === "text" && textNoColon.recipe.sections[0].body === "hello there",
+      "a text whose body follows the head with no colon still reads the body",
+      JSON.stringify(textNoColon.recipe.sections[0])
+    );
+    var grammarList = engines.run("grammar", "list a, b");
+    report(
+      JSON.stringify(grammarList.recipe.sections[0].items) === JSON.stringify(["a", "b"]),
+      "the grammar engine reads a list with no colon and no article",
+      JSON.stringify(grammarList.recipe.sections[0].items)
+    );
     var bareTodo = engines.run("template", "todo");
     report(
       bareTodo.recipe.sections[0].type === "todo" && bareTodo.recipe.sections[0].heading === "Todo",
