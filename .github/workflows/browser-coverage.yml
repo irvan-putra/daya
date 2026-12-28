@@ -69,10 +69,14 @@ jobs:
           node tests/browser_test_preload.mjs 2>&1 | tee coverage-browser-preload.txt
       - name: compose failure paths
         if: always()
-        # The page reads its stubs at load, so the states where a stub fails
-        # cannot share a browser with the pass where they answer: this is the
-        # pass for the messages the page has for things that do not work.
-        run: node tests/browser_test_compose_fail.mjs 2>&1 | tee coverage-browser-compose-fail.txt
+        # The page reads its stubs at load, so the states where a stub fails or
+        # the browser-AI API is in another state cannot share a browser with the
+        # pass where they answer: one run per state, each its own report.
+        run: |
+          set -o pipefail
+          for mode in reject missing available downloadable; do
+            node tests/browser_test_compose_fail.mjs "$mode" 2>&1 | tee "coverage-browser-compose-fail-$mode.txt"
+          done
       - name: Test the gate's own rules
         # The limits file is the one place a gap can be written down instead of closed, so its rules
         # are tested like code: an entry without its proof is refused, an entry whose range reports a
@@ -92,7 +96,10 @@ jobs:
             coverage-browser-compose.json \
             coverage-browser-view.json \
             coverage-browser-preload.json \
-            coverage-browser-compose-fail.json
+            coverage-browser-compose-fail-reject.json \
+            coverage-browser-compose-fail-missing.json \
+            coverage-browser-compose-fail-available.json \
+            coverage-browser-compose-fail-downloadable.json
       - name: Gate the merged figure at every range covered
         # Every driver's report: a driver that wrote none fails here, and so does a file with a
         # range left at zero.

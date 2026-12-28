@@ -24,7 +24,17 @@ const HERE = join(ROOT, 'tests', 'browser');
 
 const WLLAMA_PREFIX = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@';
 const wllamaStub = readFileSync(join(HERE, 'wllama-fail-stub.js'), 'utf8');
-const languageModelStub = readFileSync(join(HERE, 'languagemodel-reject-mock.js'), 'utf8');
+// The browser-AI state this run loads the page in: missing, available,
+// downloadable or reject. Each is one page load, so each is one run.
+const MODES = ['reject', 'missing', 'available', 'downloadable'];
+const mode = process.argv[2] || 'reject';
+if (!MODES.includes(mode)) {
+  console.error(`unknown browser-AI mode ${mode}; expected one of ${MODES.join(', ')}`);
+  process.exit(2);
+}
+const languageModelStub = readFileSync(join(HERE, 'languagemodel-mock.js'), 'utf8')
+  .split('__MODE__')
+  .join(mode);
 
 const composeSource = readFileSync(join(ROOT, 'docs', 'compose.html'), 'utf8');
 for (const marker of ['@wllama/wllama@', 'loadModelFromUrl(', 'LanguageModel']) {
@@ -46,7 +56,7 @@ copyFileSync(join(HERE, 'compose-fail-driver.js'), join(workdir, 'compose-fail-d
 // stub goes in before it - and the driver last, after everything it drives.
 const withStub = composeSource.replace(
   '</head>',
-  '<script src="languagemodel-reject-mock.js"></script>\n</head>'
+  '<script src="languagemodel-mock.js"></script>\n</head>'
 );
 if (withStub === composeSource) {
   console.error('docs/compose.html has no </head>, so the browser-AI stub cannot go in before the page');
@@ -57,13 +67,13 @@ if (harness === withStub) {
   console.error('docs/compose.html has no </body>, so the harness cannot be built');
   process.exit(2);
 }
-copyFileSync(join(HERE, 'languagemodel-reject-mock.js'), join(workdir, 'languagemodel-reject-mock.js'));
+writeFileSync(join(workdir, 'languagemodel-mock.js'), languageModelStub);
 const harnessPath = join(workdir, 'harness.html');
 writeFileSync(harnessPath, harness);
 
 process.exit(
   await runHarness({
-    name: 'compose-fail',
+    name: 'compose-fail-' + mode,
     // The same page as the compose pass, in a state that pass cannot reach, so its
     // ranges merge with that pass's instead of opening a second page entry.
     pageKey: 'compose',

@@ -30,16 +30,42 @@
     })();
   }
 
-  // 1. The availability check that does not answer.
+  // 1. The browser-AI state this pass was loaded in: the API missing, available,
+  // downloadable, or an availability check that does not answer.
+  var expected = window.__lmExpected;
   waitFor(function () {
-    return readText("browser-ai-status").indexOf("Availability check failed") === 0;
+    return readText("browser-ai-status") === expected;
   }, function (err) {
     ok(
-      "an availability check that fails disables the route and says so",
-      !err && readText("browser-ai-status") === "Availability check failed; route disabled.",
-      err ? err.message : readText("browser-ai-status")
+      "the browser-AI route says what this browser's state is (" + window.__lmMode + ")",
+      !err && readText("browser-ai-status") === expected,
+      (err ? err.message : readText("browser-ai-status")) +
+        " gone=" + window.__lmGone + " expected=" + expected
     );
 
+    // 1b. A browser-AI route that is offered and then fails: the state says the
+    // model is there, the session cannot open, and the page says so.
+    var aiRadio = document.getElementById("radio-browser-ai");
+    if (!aiRadio.disabled) {
+      aiRadio.checked = true;
+      aiRadio.dispatchEvent(new Event("change"));
+      document.getElementById("description").value = "a counter for pages";
+      document.getElementById("go").click();
+      waitFor(function () {
+        return readText("result-heading") === "Browser AI failed";
+      }, function (errAi) {
+        ok(
+          "a browser-AI session that cannot open is reported as a browser-AI failure",
+          !errAi && readText("result-heading") === "Browser AI failed",
+          errAi ? errAi.message : readText("result-heading") + " / " + readText("notes")
+        );
+        modelDownload();
+      });
+      return;
+    }
+    modelDownload();
+
+    function modelDownload() {
     // 2. A model whose download is refused.
     var radio = document.getElementById("radio-wasm");
     radio.checked = true;
@@ -95,5 +121,6 @@
         });
       });
     });
+    }
   });
 })();
