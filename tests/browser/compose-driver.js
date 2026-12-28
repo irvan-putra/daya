@@ -633,6 +633,72 @@
     report(false, "compose page deterministic flow", e.message);
   }
 
+  /* The download button with a recipe to write: the page builds a Blob from the
+     recipe it is showing and hands it to the browser as recipe.json. The browser's
+     two object-URL calls are stubbed so the blob can be read and put back after,
+     because the rest of this pass drives the page as it is. */
+  (function () {
+    var created = [];
+    var revoked = [];
+    var realCreate = URL.createObjectURL;
+    var realRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = function (blob) {
+      created.push(blob);
+      return "blob:daya-test-" + created.length;
+    };
+    URL.revokeObjectURL = function (url) {
+      revoked.push(url);
+    };
+    try {
+      document.getElementById("download").click();
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+    }
+    var blob = created[0];
+    var expected = new TextEncoder().encode(
+      JSON.stringify(JSON.parse(document.getElementById("recipe-out").textContent), null, 2) + "\n"
+    ).length;
+    report(
+      created.length === 1 && blob instanceof Blob && blob.type === "application/json" &&
+        blob.size === expected && revoked.length === 1 && revoked[0] === "blob:daya-test-1",
+      "the download button writes the recipe it is showing as recipe.json",
+      created.length + " blob(s), " + (blob ? blob.type + " " + blob.size : "none") +
+        " bytes against " + expected + ", revoked " + JSON.stringify(revoked)
+    );
+  })();
+
+  /* No route selected: a person gets there by unchecking the last radio, and the
+     page has to build with the deterministic route rather than do nothing. */
+  (function () {
+    var radios = document.querySelectorAll('input[name="route"]');
+    var was = [];
+    radios.forEach(function (r) {
+      if (r.checked) {
+        was.push(r);
+        r.checked = false;
+      }
+    });
+    try {
+      document.getElementById("description").value = "a 5 minute timer for tea";
+      document.getElementById("go").click();
+      var heading = document.getElementById("result-heading").textContent;
+      var built = document.getElementById("recipe-out").textContent;
+      report(
+        heading.indexOf("Recipe (") === 0 && built.indexOf('"timer"') !== -1 &&
+          built.indexOf("300") !== -1,
+        "with no route selected the page builds with the deterministic route",
+        heading + " / " + built.slice(0, 80)
+      );
+    } catch (e) {
+      report(false, "with no route selected the page builds with the deterministic route", e.message);
+    } finally {
+      was.forEach(function (r) {
+        r.checked = true;
+      });
+    }
+  })();
+
   /* Classical engine behavior (engines live only in the browser port, so
      expectations are written out here (AI-written) rather than fixture-generated). */
   function canon(value) {
