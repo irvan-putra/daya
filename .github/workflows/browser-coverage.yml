@@ -31,7 +31,7 @@ jobs:
         id: chrome
         uses: browser-actions/setup-chrome@v1
         with:
-          chrome-version: 159.0.8154.58
+          chrome-version: 159.0.8154.112
       # The drivers launch Chrome through tools/v8-coverage.cjs, which reads CHROME_PATH.
       - name: Point the drivers at it
         run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
