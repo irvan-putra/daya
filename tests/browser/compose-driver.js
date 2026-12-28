@@ -376,6 +376,49 @@
       "an intent this route cannot extract says so and builds no recipe",
       String(unsupported)
     );
+    // The extractor's own fallbacks, driven directly: a runner that returns a
+    // recipe with no sections, one that returns nothing at all, and one that
+    // throws something with no message. Each is a branch the refusal has to
+    // survive rather than a case a real engine produces.
+    var emptySections = null;
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "x", function () {
+        return { recipe: { sections: null } };
+      });
+    } catch (err) {
+      emptySections = err.message;
+    }
+    report(
+      emptySections !== null && emptySections.indexOf("no sections") !== -1,
+      "a recipe with no sections is refused as producing no sections",
+      String(emptySections)
+    );
+    var noRecipe = null;
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "x", function () {
+        return {};
+      });
+    } catch (err) {
+      noRecipe = err.message;
+    }
+    report(
+      noRecipe !== null && noRecipe.indexOf("no sections") !== -1,
+      "an extractor that returns no recipe at all is refused the same way",
+      String(noRecipe)
+    );
+    var noMessage = null;
+    try {
+      window.dayaClassifier.extractWithIntent("timer", "x", function () {
+        throw {};
+      });
+    } catch (err) {
+      noMessage = err.message;
+    }
+    report(
+      noMessage !== null && noMessage.indexOf("no extractor produced it") !== -1,
+      "an extractor that throws something with no message is still named",
+      String(noMessage)
+    );
   } catch (err) {
     report(false, "classifier intent", "threw: " + err.message);
   }
