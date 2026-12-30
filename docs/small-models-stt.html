@@ -69,6 +69,22 @@ at tiny size it is a wake-word-grade recogniser, not dictation.</p>
 </div>
 
 <div class="card">
+<h2>What else exists: tinyasr</h2>
+<p class="facts">A second recogniser worth measuring, not yet run here:
+<a href="https://github.com/dkaraush/tinyasr">tinyasr</a>, a Rust library with prebuilt WebAssembly and a
+29.9&nbsp;MiB file for Indonesian and Malay, Apache-2.0 for its code and its recognisers. Its own benchmark gives
+Indonesian FLEURS 5.89% word error rate, against 66.65% for the Whisper tiny this page runs and 5.65% for Whisper
+large v3 at fifty times the parameters. Those are the project's numbers, not this page's: nothing here has run it,
+so it stays out of the list above, which is what runs in the page. Wiring it means its 0.84&nbsp;MiB WASM build
+plus a 29.9&nbsp;MiB model and a measured clip, which is
+<a href="https://github.com/irvan-putra/daya/issues/43">issue #43</a>. Two things to know first: it takes
+16&nbsp;kHz mono float and does no resampling, so the page would convert the microphone audio itself, and it
+recognises one language per session, so Indonesian has to be chosen before it starts. The full reading, including
+the one file in its <code>models/</code> directory that is not the project's, is at
+<a href="https://vanipy.com/kaji/tinyasr/">vanipy.com/kaji/tinyasr/</a>.</p>
+</div>
+
+<div class="card">
 <h2>Why the gate matters</h2>
 <p class="facts">Running the recogniser continuously would keep a phone's CPU busy and its battery warm for
 mostly silence. The gate costs 32&nbsp;ms of audio per decision and runs at a few percent of one core. This is
@@ -78,7 +94,8 @@ worth starting.</p>
 
 <footer>Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
 Part of <a href="https://github.com/irvan-putra/daya">daya</a>, issue
-<a href="https://github.com/irvan-putra/daya/issues/26">#26</a>.</footer>
+<a href="https://github.com/irvan-putra/daya/issues/26">#26</a> and
+<a href="https://github.com/irvan-putra/daya/issues/43">#43</a>.</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
