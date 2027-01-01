@@ -286,7 +286,6 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 - [#26 Small non-LLM model demos in the page, Piper first](https://github.com/irvan-putra/daya/issues/26)
 - **A wake-word demo in the page (idea).** 3.3 MB of openWakeWord, running on two clips in the browser, so the page can show a wake word without a server. Tracked as [issue #28](https://github.com/irvan-putra/daya/issues/28).
 - **A time-series demo in the page (idea).** PatchTST at 0.8 MB, forecasting real air temperature on the page. Tracked as [issue #29](https://github.com/irvan-putra/daya/issues/29).
-- [Mutation testing: the gate, the weekly run and the first measurement](https://github.com/irvan-putra/daya/issues/30)
 - **The Android build under the same checks as everything else.** Gradle in place of `android/build.sh`, the four checks and the emulator run, with the APK measured before and after so the size the script was protecting is a number rather than a hope. Tracked as [issue #32](https://github.com/irvan-putra/daya/issues/32).
 - **A store path a page could climb out of.** `storeFile` compared string prefixes, so a `..` in a `/store/...` path reached files outside the model folder. Fixed in f0d09c6 by comparing canonical paths, so a build made before that commit is the one to check. Tracked as [issue #34](https://github.com/irvan-putra/daya/issues/34).
 
